@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Diagrammi H-R – motore di calcolo (versione 1.5)
+Diagrammi H-R – motore di calcolo (versione 2.1)
 © 2026 Edoardo Battistel
 
 Per un ammasso stellare:
@@ -24,6 +24,7 @@ import json
 import math
 import os
 import re
+import sys
 import tarfile
 import time
 import urllib.error
@@ -34,6 +35,7 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter
+from scipy.signal import fftconvolve
 
 try:
     from sklearn.cluster import HDBSCAN  # scikit-learn >= 1.3
@@ -50,7 +52,7 @@ try:
 except Exception:  # pragma: no cover
     HA_MPL = False
 
-VERSIONE = "1.5"
+VERSIONE = "2.1"
 FIRMA = "© 2026 Edoardo Battistel"
 UA = f"DiagrammiHR/{VERSIONE} (Python urllib)"
 
@@ -70,6 +72,36 @@ def cartella_risultati():
 # Estinzione nelle bande Gaia (Wang & Chen 2019): A_G/A_V e E(BP-RP)/A_V
 COEFF_AG = 0.789
 COEFF_EBR = 1.002 - 0.589
+# Dalla 1.9: coefficienti che dipendono dal colore intrinseco X = (BP−RP)_0 e da A_0 ≈ A_V
+# (Gaia Collaboration, Babusiaux et al. 2018; tabella 1 di Bossini et al. 2019, base delle età di
+# Cantat-Gaudin 2020): k = c1 + c2·X + c3·X² + c4·X³ + c5·A + c6·A² + c7·X·A. Con il rapporto fisso
+# (adatto alle stelle arancioni) l'estinzione delle stelle calde e blu usciva troppo alta e le età
+# degli ammassi giovani troppo vecchie.
+K_ESTINZIONE = {
+    "G": (0.9761, -0.1704, 0.0086, 0.0011, -0.0438, 0.0013, 0.0099),
+    "BP": (1.1517, -0.0871, -0.0333, 0.0173, -0.0230, 0.0006, 0.0043),
+    "RP": (0.6104, -0.0170, -0.0026, -0.0017, -0.0078, 0.00005, 0.0006),
+}
+
+
+def k_estinzione(banda, x0, av):
+    c1, c2, c3, c4, c5, c6, c7 = K_ESTINZIONE[banda]
+    x = np.clip(x0, -0.4, 3.5)
+    return c1 + c2 * x + c3 * x ** 2 + c4 * x ** 3 + c5 * av + c6 * av ** 2 + c7 * x * av
+
+
+def arrossa(colore0, G0, av):
+    """Colore e G osservati da quelli intrinseci (legge dipendente dal colore)."""
+    eb = (k_estinzione("BP", colore0, av) - k_estinzione("RP", colore0, av)) * av
+    return colore0 + eb, G0 + k_estinzione("G", colore0, av) * av
+
+
+def togli_arrossamento(colore, G, av):
+    """Colore e G intrinseci da quelli osservati (inversione con 4 iterazioni)."""
+    x0 = colore - COEFF_EBR * av
+    for _ in range(4):
+        x0 = colore - (k_estinzione("BP", x0, av) - k_estinzione("RP", x0, av)) * av
+    return x0, G - k_estinzione("G", x0, av) * av
 ZP_PARALLASSE = 0.017   # mas, da sommare alle parallassi Gaia DR3 (Lindegren et al. 2021, valore medio)
 
 URL_IRSA = "https://irsa.ipac.caltech.edu/TAP/sync"
@@ -103,9 +135,15 @@ TESTI = {
         "dra": "Δα cos δ [°]", "ddec": "Δδ [°]", "par_vs_G": "Parallasse e luminosità",
         "risultati": "Risultati", "adattamento": "Adattamento (questo programma)",
         "letteratura": "Letteratura", "non_trovato": "non trovato", "fonte_dati": "Dati",
-        "nota_estinzione": "Estinzione: A_G = 0,789 A_V, E(BP−RP) = 0,413 A_V (Wang & Chen 2019). Colori delle "
-                           "isocrone spostati di +0,05 in BP−RP (tarati su Pleiadi e M 67). Parallassi corrette di "
+        "nota_estinzione": "Estinzione: coefficienti Gaia dipendenti dal colore e da A_V (Gaia Collaboration, "
+                           "Babusiaux et al. 2018). Colori delle isocrone MIST v1.2 spostati di +0,05 in BP−RP "
+                           "(tarati su Pleiadi e M 67). Parallassi corrette di "
                            "+0,017 mas. Adattamento sulle stelle con M_G < 6.",
+        "nota_metodo": "Adattamento per verosimiglianza: ogni tratto dell'isocrona prevede un numero di stelle "
+                       "(funzione di massa di Kroupa 2001, 30 % di binarie, estinzione differenziale).",
+        "dispersione_av": "Estinzione differenziale ΔA_V",
+        "feh_adattata": "dall'adattamento",
+        "vedi_note": "Metodo e riferimenti: pagina 3.", "titolo_note": "metodo e riferimenti",
         "nota_isocrone": "Isocrone MIST v1.2 (Choi et al. 2016; Dotter 2016), v/v_crit = 0,4, bande Gaia EDR3.",
         "data_analisi": "Analisi del", "stella": "Stella", "clic_stella": "Fai clic su una stella del diagramma "
                                                                          "per vederne i dati Gaia.",
@@ -125,11 +163,13 @@ TESTI = {
         "nota_lett": "Valori di letteratura dallo specchio VizieR di Harvard.",
         "lett_globulari": "Cantat-Gaudin 2020 e Hunt & Reffert 2023 sono cataloghi di ammassi aperti: per i "
                           "globulari non danno età affidabili (non mostrate).",
-        "nota_alfa": "Globulari: [M/H] = [Fe/H] + 0,25 per gli elementi α (Salaris et al. 1993); per i più poveri "
-                     "di metalli l'età può restare al limite massimo.",
+        "nota_alfa": "Globulari: isocrone MIST v2.5 arricchite in elementi α, [α/Fe] = +0,4 (Dotter et al. 2026; "
+                     "[Fe/H] −2,25 interpolata); [Fe/H] dal catalogo di Harris (1996, rev. 1997), parallasse di confronto da Vasiliev & Baumgardt (2021).",
         "dubbio": "Da verificare", "eta_max": "età al limite massimo (14 miliardi di anni)",
         "eta_min": "età al limite minimo (1 milione di anni)", "av_max": "estinzione al limite massimo",
         "dm_bordo": "distanza al bordo dell'intervallo della parallasse",
+        "eta_ambigua": "un'età molto diversa va quasi altrettanto bene",
+        "campo_alto": "molte stelle di campo tra i membri: età meno affidabile",
         "colori_incerti": "Membri con colori incerti (affollamento)",
         "nota_colori": "Esclusi dall'adattamento i membri con colori BP−RP contaminati (C*, Riello et al. 2021).",
     },
@@ -150,9 +190,15 @@ TESTI = {
         "dra": "Δα cos δ [°]", "ddec": "Δδ [°]", "par_vs_G": "Parallax and brightness",
         "risultati": "Results", "adattamento": "Fit (this program)",
         "letteratura": "Literature", "non_trovato": "not found", "fonte_dati": "Data",
-        "nota_estinzione": "Extinction: A_G = 0.789 A_V, E(BP−RP) = 0.413 A_V (Wang & Chen 2019). Isochrone colours "
-                           "shifted by +0.05 in BP−RP (calibrated on the Pleiades and M 67). Parallaxes corrected by "
+        "nota_estinzione": "Extinction: colour- and A_V-dependent Gaia coefficients (Gaia Collaboration, "
+                           "Babusiaux et al. 2018). MIST v1.2 isochrone colours shifted by +0.05 in BP−RP "
+                           "(calibrated on the Pleiades and M 67). Parallaxes corrected by "
                            "+0.017 mas. Fit uses stars with M_G < 6.",
+        "nota_metodo": "Maximum-likelihood fit: each part of the isochrone predicts a number of stars "
+                       "(Kroupa 2001 mass function, 30 % binaries, differential extinction).",
+        "dispersione_av": "Differential extinction ΔA_V",
+        "feh_adattata": "from the fit",
+        "vedi_note": "Method and references: page 3.", "titolo_note": "method and references",
         "nota_isocrone": "MIST v1.2 isochrones (Choi et al. 2016; Dotter 2016), v/v_crit = 0.4, Gaia EDR3 bands.",
         "data_analisi": "Analysis of", "stella": "Star", "clic_stella": "Click a star in the diagram "
                                                                        "to see its Gaia data.",
@@ -172,11 +218,13 @@ TESTI = {
         "nota_lett": "Literature values from the Harvard VizieR mirror.",
         "lett_globulari": "Cantat-Gaudin 2020 and Hunt & Reffert 2023 are open-cluster catalogues: they do not give "
                           "reliable ages for globular clusters (not shown).",
-        "nota_alfa": "Globular clusters: [M/H] = [Fe/H] + 0.25 for α-enhancement (Salaris et al. 1993); for the most "
-                     "metal-poor ones the age may stay at the upper limit.",
+        "nota_alfa": "Globular clusters: α-enhanced MIST v2.5 isochrones, [α/Fe] = +0.4 (Dotter et al. 2026; "
+                     "[Fe/H] = −2.25 interpolated); [Fe/H] and reference distance from the Harris catalogue (1996, 1997 rev.).",
         "dubbio": "To be checked", "eta_max": "age at the upper limit (14 billion years)",
         "eta_min": "age at the lower limit (1 million years)", "av_max": "extinction at the upper limit",
         "dm_bordo": "distance at the edge of the parallax range",
+        "eta_ambigua": "a very different age fits almost as well",
+        "campo_alto": "many field stars among the members: age less reliable",
         "colori_incerti": "Members with uncertain colours (crowding)",
         "nota_colori": "Members with contaminated BP−RP colours excluded from the fit (C*, Riello et al. 2021).",
     },
@@ -191,28 +239,28 @@ def T(lingua, chiave):
 # tipo: "aperto" / "globulare"; feh: metallicità di partenza; plx_min: taglio in parallasse (mas)
 # per ridurre il campo degli ammassi vicini e molto estesi; gmax: magnitudine limite scaricata.
 AMMASSI = [
-    dict(chiave="pleiadi", it="Pleiadi (M 45)", en="Pleiades (M 45)", ra=56.750, dec=24.117, raggio=2.0, tipo="aperto", feh=0.0, plx_min=3.0),
-    dict(chiave="iadi", it="Iadi", en="Hyades", ra=66.725, dec=15.870, raggio=10.0, tipo="aperto", feh=0.13, plx_min=12.0),
-    dict(chiave="presepe", it="Presepe (M 44)", en="Beehive (M 44)", ra=130.100, dec=19.667, raggio=1.5, tipo="aperto", feh=0.16, plx_min=3.0),
-    dict(chiave="alfa_persei", it="α Persei (Melotte 20)", en="α Persei (Melotte 20)", ra=51.90, dec=49.00, raggio=3.5, tipo="aperto", feh=0.0, plx_min=3.0),
-    dict(chiave="ic2391", it="IC 2391", en="IC 2391", ra=130.13, dec=-53.04, raggio=1.5, tipo="aperto", feh=0.0, plx_min=3.0),
-    dict(chiave="m7", it="M 7 (Tolomeo)", en="M 7 (Ptolemy)", ra=268.46, dec=-34.79, raggio=1.2, tipo="aperto", feh=0.0, plx_min=2.0),
-    dict(chiave="ngc752", it="NGC 752", en="NGC 752", ra=29.42, dec=37.785, raggio=1.2, tipo="aperto", feh=0.0, plx_min=1.2),
-    dict(chiave="m35", it="M 35", en="M 35", ra=92.225, dec=24.33, raggio=0.5, tipo="aperto", feh=-0.15),
-    dict(chiave="m67", it="M 67", en="M 67", ra=132.825, dec=11.80, raggio=0.5, tipo="aperto", feh=0.0),
-    dict(chiave="m11", it="M 11 (Anatra selvatica)", en="M 11 (Wild Duck)", ra=282.775, dec=-6.27, raggio=0.2, tipo="aperto", feh=0.1),
-    dict(chiave="h_persei", it="h Persei (NGC 869)", en="h Persei (NGC 869)", ra=34.75, dec=57.13, raggio=0.25, tipo="aperto", feh=0.0),
-    dict(chiave="chi_persei", it="χ Persei (NGC 884)", en="χ Persei (NGC 884)", ra=35.60, dec=57.13, raggio=0.25, tipo="aperto", feh=0.0),
-    dict(chiave="ngc188", it="NGC 188", en="NGC 188", ra=12.11, dec=85.255, raggio=0.5, tipo="aperto", feh=0.0),
-    dict(chiave="ngc6791", it="NGC 6791", en="NGC 6791", ra=290.22, dec=37.77, raggio=0.2, tipo="aperto", feh=0.3),
-    dict(chiave="m13", it="M 13 (Ammasso di Ercole)", en="M 13 (Hercules Cluster)", ra=250.4235, dec=36.4613, raggio=0.25, tipo="globulare", feh=-1.53),
-    dict(chiave="m3", it="M 3", en="M 3", ra=205.548, dec=28.377, raggio=0.25, tipo="globulare", feh=-1.50),
-    dict(chiave="m5", it="M 5", en="M 5", ra=229.638, dec=2.081, raggio=0.3, tipo="globulare", feh=-1.29),
-    dict(chiave="m4", it="M 4", en="M 4", ra=245.897, dec=-26.526, raggio=0.4, tipo="globulare", feh=-1.16),
-    dict(chiave="m92", it="M 92", en="M 92", ra=259.281, dec=43.136, raggio=0.2, tipo="globulare", feh=-2.31),
-    dict(chiave="omega_cen", it="ω Centauri", en="ω Centauri", ra=201.697, dec=-47.480, raggio=0.5, tipo="globulare", feh=-1.53),
-    dict(chiave="47tuc", it="47 Tucanae", en="47 Tucanae", ra=6.024, dec=-72.081, raggio=0.4, tipo="globulare", feh=-0.72),
-    dict(chiave="ngc6397", it="NGC 6397", en="NGC 6397", ra=265.175, dec=-53.674, raggio=0.4, tipo="globulare", feh=-2.02),
+    dict(chiave="pleiadi", id="Melotte 22", it="Pleiadi (M 45)", en="Pleiades (M 45)", ra=56.750, dec=24.117, raggio=2.0, tipo="aperto", feh=0.0, plx_min=3.0),
+    dict(chiave="iadi", id="Melotte 25", it="Iadi", en="Hyades", ra=66.725, dec=15.870, raggio=10.0, tipo="aperto", feh=0.13, plx_min=12.0),
+    dict(chiave="presepe", id="NGC 2632", it="Presepe (M 44)", en="Beehive (M 44)", ra=130.100, dec=19.667, raggio=1.5, tipo="aperto", feh=0.16, plx_min=3.0),
+    dict(chiave="alfa_persei", id="Melotte 20", it="α Persei (Melotte 20)", en="α Persei (Melotte 20)", ra=51.90, dec=49.00, raggio=3.5, tipo="aperto", feh=0.0, plx_min=3.0),
+    dict(chiave="ic2391", id="IC 2391", it="IC 2391", en="IC 2391", ra=130.13, dec=-53.04, raggio=1.5, tipo="aperto", feh=0.0, plx_min=3.0),
+    dict(chiave="m7", id="NGC 6475", it="M 7 (Tolomeo)", en="M 7 (Ptolemy)", ra=268.46, dec=-34.79, raggio=1.2, tipo="aperto", feh=0.0, plx_min=2.0),
+    dict(chiave="ngc752", id="NGC 752", it="NGC 752", en="NGC 752", ra=29.42, dec=37.785, raggio=1.2, tipo="aperto", feh=0.0, plx_min=1.2),
+    dict(chiave="m35", id="NGC 2168", it="M 35", en="M 35", ra=92.225, dec=24.33, raggio=0.5, tipo="aperto", feh=-0.15),
+    dict(chiave="m67", id="NGC 2682", it="M 67", en="M 67", ra=132.825, dec=11.80, raggio=0.5, tipo="aperto", feh=0.0),
+    dict(chiave="m11", id="NGC 6705", it="M 11 (Anatra selvatica)", en="M 11 (Wild Duck)", ra=282.775, dec=-6.27, raggio=0.2, tipo="aperto", feh=0.1),
+    dict(chiave="h_persei", id="NGC 869", it="h Persei (NGC 869)", en="h Persei (NGC 869)", ra=34.75, dec=57.13, raggio=0.25, tipo="aperto", feh=0.0),
+    dict(chiave="chi_persei", id="NGC 884", it="χ Persei (NGC 884)", en="χ Persei (NGC 884)", ra=35.60, dec=57.13, raggio=0.25, tipo="aperto", feh=0.0),
+    dict(chiave="ngc188", id="NGC 188", it="NGC 188", en="NGC 188", ra=12.11, dec=85.255, raggio=0.5, tipo="aperto", feh=0.0),
+    dict(chiave="ngc6791", id="NGC 6791", it="NGC 6791", en="NGC 6791", ra=290.22, dec=37.77, raggio=0.2, tipo="aperto", feh=0.3),
+    dict(chiave="m13", id="NGC 6205", it="M 13 (Ammasso di Ercole)", en="M 13 (Hercules Cluster)", ra=250.4235, dec=36.4613, raggio=0.25, tipo="globulare", feh=-1.53),
+    dict(chiave="m3", id="NGC 5272", it="M 3", en="M 3", ra=205.548, dec=28.377, raggio=0.25, tipo="globulare", feh=-1.50),
+    dict(chiave="m5", id="NGC 5904", it="M 5", en="M 5", ra=229.638, dec=2.081, raggio=0.3, tipo="globulare", feh=-1.29),
+    dict(chiave="m4", id="NGC 6121", it="M 4", en="M 4", ra=245.897, dec=-26.526, raggio=0.4, tipo="globulare", feh=-1.16),
+    dict(chiave="m92", id="NGC 6341", it="M 92", en="M 92", ra=259.281, dec=43.136, raggio=0.2, tipo="globulare", feh=-2.31),
+    dict(chiave="omega_cen", id="NGC 5139", it="ω Centauri", en="ω Centauri", ra=201.697, dec=-47.480, raggio=0.5, tipo="globulare", feh=-1.53),
+    dict(chiave="47tuc", id="NGC 104", it="47 Tucanae", en="47 Tucanae", ra=6.024, dec=-72.081, raggio=0.4, tipo="globulare", feh=-0.72),
+    dict(chiave="ngc6397", id="NGC 6397", it="NGC 6397", en="NGC 6397", ra=265.175, dec=-53.674, raggio=0.4, tipo="globulare", feh=-2.02),
 ]
 
 
@@ -396,14 +444,45 @@ VARIANTI_VIZIER = ({"-out.all": ""}, {"-out": "**"}, {"-out.all": "1"}, {"-out":
 
 def _vizier_testo(cat, amm, rd, colonne):
     param = {"-source": cat, "-c": f"{amm['ra']:.5f} {amm['dec']:+.5f}", "-c.rd": f"{rd:.3f}",
-             **colonne, "-out.add": "_r", "-sort": "_r", "-out.max": "3"}
+             **colonne, "-out.add": "_r", "-sort": "_r", "-out.max": "6"}
     return richiesta(URL_VIZIER + "?" + urllib.parse.urlencode(param), tempo=40).decode("utf-8", "replace")
+
+
+def _nome_normale(t):
+    """«NGC_2168», «NGC 2168», «NGC2168» → «ngc2168»; «Melotte_22» → «mel22»."""
+    t = re.sub(r"[^a-z0-9]", "", str(t).lower())
+    for lungo, corto in (("melotte", "mel"), ("collinder", "cr"), ("trumpler", "tr")):
+        t = t.replace(lungo, corto)
+    return re.sub(r"([a-z]+)0+(\d)", r"\1\2", t)
+
+
+def _scegli_riga(valori, amm, rif=None):
+    """Tra le righe vicine in cielo sceglie quella giusta: prima per nome (es. M 35 = NGC 2168), poi la più
+    coerente con l'altro catalogo (moto proprio e parallasse), infine la più vicina.
+    Nel campo di M 35 la riga più vicina di Hunt & Reffert era Kharchenko 1, un altro ammasso (corretto nella 1.6)."""
+    if not valori:
+        return None
+    nomi = {_nome_normale(n) for n in amm.get("id", "").split(";") if n.strip()}
+    for v in valori:
+        if nomi and _nome_normale(v.get("nome") or "") in nomi:
+            return v
+    if rif and rif.get("plx") is not None and rif.get("pmra") is not None:
+        def scarto(v):
+            if v.get("plx") is None or v.get("pmra") is None:
+                return 1e9
+            return (math.hypot(v["pmra"] - rif["pmra"], v["pmdec"] - rif["pmdec"]) / 0.3 +
+                    abs(v["plx"] - rif["plx"]) / max(0.05, 0.1 * abs(rif["plx"])))
+        migliore = min(valori, key=scarto)
+        return migliore if scarto(migliore) < 6 else None   # meglio niente che un ammasso sbagliato
+    if nomi and len(valori) > 1:
+        return None     # nome noto ma nessuna riga lo porta e nessun riferimento: non indovino
+    return valori[0]
 
 
 def letteratura(amm, avviso=print, forza=False):
     """{'CG20': dict|None, 'HR23': dict|None}. Non solleva errori."""
     CARTELLA_LETT.mkdir(parents=True, exist_ok=True)
-    f = CARTELLA_LETT / f"{amm['chiave']}_v4.json"
+    f = CARTELLA_LETT / f"{amm['chiave']}_v5.json"
     if f.exists() and not forza:
         try:
             return json.loads(f.read_text(encoding="utf-8"))
@@ -418,8 +497,8 @@ def letteratura(amm, avviso=print, forza=False):
             for colonne in VARIANTI_VIZIER:
                 testo = _vizier_testo(cat, amm, rd, colonne)
                 intest, righe = _leggi_tsv_vizier(testo)
-                if righe:
-                    v = _valori_lett(intest, righe[0])
+                v = _scegli_riga([_valori_lett(intest, r) for r in righe], amm, risultato.get("CG20"))
+                if v is not None:
                     if risultato[sigla] is None or (v.get("log_eta") is not None):
                         risultato[sigla] = v
                     if v.get("log_eta") is not None:
@@ -450,7 +529,7 @@ def _scala_robusta(v):
     return med, (mad if mad > 0 else (np.nanstd(v) or 1.0))
 
 
-def _inizio_hdbscan(X, atteso, avviso):
+def _inizio_hdbscan(X, atteso, avviso, pos=None, R=1.0):
     N = len(X)
     scale = np.array([_scala_robusta(X[:, j])[1] for j in range(3)])
     Z = (X - np.median(X, axis=0)) / scale
@@ -472,14 +551,44 @@ def _inizio_hdbscan(X, atteso, avviso):
             # il più vicino ai valori di letteratura (in unità della dispersione del campo)
             punt = -np.sum(((med - atteso) / scale) ** 2)
         else:
-            # il più numeroso e compatto nei moti propri
+            # il più compatto nei moti propri e il più concentrato in cielo (il fondo della Via Lattea è
+            # sparso su tutto il campo: rapporto ≈ 1; un ammasso è concentrato al centro: rapporto ≪ 1)
             punt = math.log(len(sel)) - math.log(dsp[0] * dsp[1])
+            if pos is not None:
+                r2 = np.mean(pos[0][sel] ** 2 + pos[1][sel] ** 2)
+                punt -= 3.0 * math.log(max(r2 / (R ** 2 / 2), 1e-3))
         if punteggio_migliore is None or punt > punteggio_migliore:
             migliore, punteggio_migliore = sel, punt
     if migliore is None:
         return None
+    if atteso is not None and not _vicino_atteso(np.median(X[migliore], axis=0), atteso):
+        avviso("  HDBSCAN: nessun gruppo vicino ai valori pubblicati, parto da quelli")
+        return None
     avviso(f"  HDBSCAN: {len(gruppi)} gruppi, scelto quello con {len(migliore)} stelle")
     return migliore
+
+
+def _tolleranza_atteso(atteso):
+    """Quanto il centro dell'ammasso può scostarsi dai valori pubblicati: moto proprio 0,5 mas/anno,
+    parallasse max(0,06 mas; 20 %). Nella 1.6–1.7 la parallasse era max(0,15; 25 %): troppo larga per gli
+    ammassi lontani (NGC 7380: membri a 0,19 mas invece di 0,33 → stelle di fondo; corretto nella 1.8)."""
+    return 0.5, max(0.06, 0.2 * abs(atteso[2]))
+
+
+def _vicino_atteso(mu, atteso):
+    """Il gruppo trovato è quello dei valori pubblicati?"""
+    tol_pm, tol_plx = _tolleranza_atteso(atteso)
+    dpm = math.hypot(mu[0] - atteso[0], mu[1] - atteso[1])
+    return dpm < tol_pm and abs(mu[2] - atteso[2]) < tol_plx
+
+
+def _limite_dispersione(plx, R, globulare):
+    """Dispersione massima credibile dei moti propri di un ammasso (mas/anno) e della parallasse (mas).
+    Interna ~1 km/s (0,21·plx mas/anno) + effetto di proiezione nei campi grandi (ammassi vicini e estesi);
+    i globulari arrivano a ~1 mas/anno (ω Cen). Così l'ammasso non può «allargarsi» fino al fondo della Via Lattea."""
+    plx = max(plx, 0.0)
+    pm = max(1.0 if globulare else 0.5, 0.25 * plx + plx * R / 10)
+    return pm, max(0.05, 0.12 * plx)
 
 
 def _inizio_picco(X, atteso):
@@ -527,7 +636,7 @@ def calcola_membri(dati, amm, lett=None, avviso=print, iterazioni=200):
     sel = None
     if HA_SKLEARN:
         try:
-            sel = _inizio_hdbscan(X, atteso, avviso)
+            sel = _inizio_hdbscan(X, atteso, avviso, (dra, ddec), R)
         except Exception as e:  # pragma: no cover
             avviso(f"  HDBSCAN non riuscito ({e}), uso il picco dei moti propri")
     if sel is None or len(sel) < 10:
@@ -549,6 +658,7 @@ def calcola_membri(dati, amm, lett=None, avviso=print, iterazioni=200):
     log_campo_spazio = -math.log(math.pi * R ** 2)
     pavimento = np.diag([0.01 ** 2, 0.01 ** 2, 0.003 ** 2])
     precedente = None
+    globulare = amm.get("tipo") == "globulare"
     for it in range(iterazioni):
         logL = np.empty((N, 3))
         for k in range(3):
@@ -569,9 +679,25 @@ def calcola_membri(dati, amm, lett=None, avviso=print, iterazioni=200):
             d = X - mu[k]
             cov = np.einsum("n,ni,nj->ij", r, d, d) / sr
             if k == 0:
+                if atteso is not None:
+                    if it < 30:
+                        mu[0] = atteso.copy()       # prime iterazioni: centro sui valori pubblicati
+                    else:                           # poi libero, ma entro la tolleranza (dalla 1.8)
+                        tol_pm, tol_plx = _tolleranza_atteso(atteso)
+                        dpm = mu[0][:2] - atteso[:2]
+                        npm = float(np.hypot(*dpm))
+                        if npm > tol_pm:
+                            mu[0][:2] = atteso[:2] + dpm * (tol_pm / npm)
+                        mu[0][2] = atteso[2] + np.clip(mu[0][2] - atteso[2], -tol_plx, tol_plx)
+                    d = X - mu[0]
+                    cov = np.einsum("n,ni,nj->ij", r, d, d) / sr
                 cov = cov - np.diag((r[:, None] * S).sum(0) / sr)   # tolgo gli errori di misura
                 w, v = np.linalg.eigh(cov)
                 cov = (v * np.maximum(w, 1e-6)) @ v.T + pavimento
+                lim_pm, lim_plx = _limite_dispersione(mu[0][2], R, globulare)
+                lim = np.array([lim_pm, lim_pm, lim_plx])
+                fatt = np.minimum(1.0, lim / np.sqrt(np.maximum(np.diag(cov), 1e-12)))
+                cov = cov * np.outer(fatt, fatt)    # stessa forma, dispersione al massimo «lim»
             sig[k] = cov
         r0 = resp[:, 0]
         if it >= 3 and r0.sum() > 5:
@@ -586,7 +712,11 @@ def calcola_membri(dati, amm, lett=None, avviso=print, iterazioni=200):
             break
         precedente = r0.copy()
     p_tutte[ok] = resp[:, 0]
+    if atteso is not None and not _vicino_atteso(mu[0], atteso):
+        avviso(f"  attenzione: membri lontani dai valori pubblicati (μ {mu[0][0]:.2f}, {mu[0][1]:.2f}; "
+               f"plx {mu[0][2]:.3f} contro {atteso[0]:.2f}, {atteso[1]:.2f}; {atteso[2]:.3f})")
     info = dict(n_stelle=int(len(p_tutte)), n_membri=int((p_tutte >= 0.5).sum()),
+                diverso_da_letteratura=bool(atteso is not None and not _vicino_atteso(mu[0], atteso)),
                 pmra=float(mu[0][0]), pmdec=float(mu[0][1]), plx=float(mu[0][2]),
                 disp_pm=float(math.sqrt(max(sig[0][0, 0], 0) + max(sig[0][1, 1], 0)) / math.sqrt(2)),
                 raggio_ammasso=float(sig_s), iterazioni=it + 1, metodo="HDBSCAN + EM" if HA_SKLEARN else "EM")
@@ -629,6 +759,11 @@ def leggi_iso_cmd(testo, feh, eta_min=6.0, eta_max=10.2):
         ifase = _colonna(colonne, ["phase"])
         fase = A[:, ifase] if ifase is not None else np.zeros(len(A))
         tieni = (fase >= -1) & (fase <= 5)
+        # MIST v2.5: dopo l'AGB alcuni punti saltano a stelle debolissime (nane bianche): si taglia lì (1.9)
+        idx = np.nonzero(tieni)[0]
+        salto = np.nonzero((fase[idx[1:]] >= 4) & (np.diff(A[idx, ig]) > 3.0))[0]
+        if len(salto):
+            tieni[idx[salto[0] + 1]:] = False
         blocchi.append((float(feh), eta, dict(
             massa=A[tieni, colonne.index("initial_mass")], G=A[tieni, ig], BP=A[tieni, ib], RP=A[tieni, ir],
             fase=fase[tieni], logT=A[tieni, colonne.index("log_Teff")], logL=A[tieni, colonne.index("log_L")])))
@@ -661,8 +796,14 @@ class GrigliaIsocrone:
 
     def __init__(self, blocchi, origine=""):
         self.origine = origine
+        # MIST v1.2: colori più blu di Gaia DR3 di ~0,05 (corretti); MIST v2.5: nessuna correzione (1.9)
+        self.offset_colore = 0.0 if "v2.5" in origine else COLORE_OFFSET
         self.dati = {}
         for feh, eta, d in blocchi:
+            # dopo l'AGB alcuni punti saltano a stelle debolissime (nane bianche): si taglia lì (1.9)
+            salto = np.nonzero((d["fase"][1:] >= 4) & (np.diff(d["G"]) > 3.0))[0]
+            if len(salto):
+                d = {k: v[:salto[0] + 1] for k, v in d.items()}
             self.dati[(round(feh, 2), round(eta, 2))] = d
         self.feh_valori = sorted({k[0] for k in self.dati})
         self._eta = {f: sorted(k[1] for k in self.dati if k[0] == f) for f in self.feh_valori}
@@ -680,7 +821,8 @@ class GrigliaIsocrone:
         f = self.feh_vicina(feh)
         e = self.eta_vicina(f, eta)
         d = self.dati[(f, e)]
-        return dict(colore=d["BP"] - d["RP"] + COLORE_OFFSET, G=d["G"], massa=d["massa"], fase=d["fase"], feh=f, eta=e)
+        return dict(colore=d["BP"] - d["RP"] + self.offset_colore, G=d["G"], massa=d["massa"], fase=d["fase"],
+                    feh=f, eta=e)
 
     # salvataggio compatto
     def salva(self, percorso):
@@ -706,6 +848,84 @@ class GrigliaIsocrone:
         blocchi = [(float(f), float(e), {k: a[k][i:j].astype(float) for k in chiavi})
                    for f, e, i, j in zip(a["feh"], a["eta"], a["inizio"], a["fine"])]
         return cls(blocchi, str(a["origine"]))
+
+
+NOME_ALFA = "MIST_v2.5_afe_p4_vvcrit0.4_gaia.npz"
+_griglia_alfa = None
+
+
+def griglia_alfa():
+    """Isocrone MIST v2.5 con [α/Fe] = +0,4 per i globulari (Dotter et al. 2026), distribuite con il
+    programma (4,6 MB, [Fe/H] da −2,5 a −0,5, età ≥ 1 miliardo di anni). None se il file manca."""
+    global _griglia_alfa
+    if _griglia_alfa is None:
+        posti = [Path(getattr(sys, "_MEIPASS", "")) / NOME_ALFA, Path(__file__).resolve().parent / NOME_ALFA,
+                 CARTELLA_MIST / NOME_ALFA]
+        for p in posti:
+            if p.is_file():
+                _griglia_alfa = GrigliaIsocrone.carica(p)
+                break
+    return _griglia_alfa
+
+
+NOME_HARRIS = "harris_globulari.csv"
+NOME_PLX_GLOB = "parallassi_globulari.csv"
+_harris = None
+_plx_glob = None
+
+
+def _leggi_tabella(nome):
+    for p in (Path(getattr(sys, "_MEIPASS", "")) / nome, Path(__file__).resolve().parent / nome):
+        if p.is_file():
+            righe = [r for r in p.read_text(encoding="utf-8").splitlines() if r and not r.startswith("#")]
+            return list(csv.DictReader(righe))
+    return []
+
+
+def dati_harris(amm):
+    """[Fe/H], E(B−V) e distanza (kpc) del globulare dal catalogo di Harris (1996, rev. 1997; VizieR VII/202),
+    distribuito con il programma. Ricerca per nome e, se non basta, per posizione (entro 5′). None se assente."""
+    global _harris
+    if _harris is None:
+        _harris = []
+        for p in (Path(getattr(sys, "_MEIPASS", "")) / NOME_HARRIS, Path(__file__).resolve().parent / NOME_HARRIS):
+            if p.is_file():
+                righe = [r for r in p.read_text(encoding="utf-8").splitlines() if r and not r.startswith("#")]
+                for r in list(csv.DictReader(righe)):
+                    _harris.append(r)
+                break
+    nomi = {_nome_normale(n) for n in str(amm.get("id", "")).split(";") if n.strip()}
+    trovato = next((r for r in _harris if _nome_normale(r["id"]) in nomi or (r["nome"] and _nome_normale(r["nome"]) in nomi)),
+                   None)
+    if trovato is None and amm.get("ra") is not None:
+        def sep(r):
+            d1, d2 = math.radians(amm["dec"]), math.radians(float(r["dec"]))
+            x = (math.sin(d1) * math.sin(d2) + math.cos(d1) * math.cos(d2) *
+                 math.cos(math.radians(amm["ra"] - float(r["ra"]))))
+            return math.degrees(math.acos(max(-1.0, min(1.0, x))))
+        vicini = sorted(_harris, key=sep)
+        if vicini and sep(vicini[0]) < 5 / 60:
+            trovato = vicini[0]
+    if trovato is None:
+        return None
+    num = lambda x: float(x) if x not in ("", None) else None
+    ris = dict(id=trovato["id"], feh=num(trovato["feh"]), ebv=num(trovato["ebv"]), dist_kpc=num(trovato["rsun"]))
+    # 2.1: parallasse media Gaia EDR3 di Vasiliev & Baumgardt 2021 (le distanze di Harris 1997 sono più corte del
+    # 5–10 % di quelle moderne e spingevano le età dei globulari al limite: 43 su 88 nel giro NAS 2.0)
+    global _plx_glob
+    if _plx_glob is None:
+        _plx_glob = _leggi_tabella(NOME_PLX_GLOB)
+    vb = next((r for r in _plx_glob if _nome_normale(r["id"]) == _nome_normale(trovato["id"])), None)
+    if vb and num(vb["plx"]) and num(vb["plx"]) > 0:
+        ris.update(plx_vb21=num(vb["plx"]), e_plx_vb21=num(vb["e_plx"]))
+    return ris
+
+
+def griglia_per(an, griglia):
+    """La griglia di isocrone adatta all'ammasso: α-arricchita per i globulari, se disponibile."""
+    if an and an.get("ammasso", {}).get("tipo") == "globulare" and griglia_alfa() is not None:
+        return griglia_alfa()
+    return griglia
 
 
 def file_griglia():
@@ -781,32 +1001,6 @@ COLORE_OFFSET = 0.05
 # (Salaris, Chieffi & Straniero 1993).
 CORREZIONE_ALFA_GLOBULARI = 0.25
 ETA_MAX = 10.15    # log età massima cercata: 14,1 miliardi di anni (l'Universo ha 13,8)
-SC_COLORE = 0.04   # mag: incertezza tipica in colore usata per pesare le distanze
-SC_G = 0.12        # mag: in G (la sequenza principale è ripida)
-TETTO_CHI2 = 9.0   # stelle lontane dall'isocrona (campo) contano al massimo così
-TETTO_BINARIE = 1.5  # stelle sopra l'isocrona (binarie): tetto più basso, tirano poco
-
-
-def _punti_densi(colore, G, passo=0.4):
-    """Isocrona campionata fitta nello spazio scalato (per la ricerca del punto più vicino)."""
-    x, y = colore / SC_COLORE, G / SC_G
-    ok = np.isfinite(x) & np.isfinite(y)
-    x, y = x[ok], y[ok]
-    if len(x) < 2:
-        return np.column_stack([x, y])
-    dx, dy = np.diff(x), np.diff(y)
-    lung = np.hypot(dx, dy)
-    pezzi = [np.column_stack([x[:1], y[:1]])]
-    for i in range(len(dx)):
-        if lung[i] > 60:   # salto (es. tra fasi): non lo riempio
-            pezzi.append(np.array([[x[i + 1], y[i + 1]]]))
-            continue
-        n = max(1, int(math.ceil(lung[i] / passo)))
-        t = np.arange(1, n + 1) / n
-        pezzi.append(np.column_stack([x[i] + t * dx[i], y[i] + t * dy[i]]))
-    return np.vstack(pezzi)
-
-
 def colori_buoni(dati):
     """Vero per le stelle con colore BP−RP affidabile: eccesso di flusso BP+RP corretto C* entro 3 sigma
     (Riello et al. 2021). Nei campi affollati (globulari) il flusso delle stelle vicine contamina BP e RP."""
@@ -860,99 +1054,231 @@ def distanza_da_parallasse(dati, p, soglia=0.7):
     return res
 
 
-def _costo(albero, c, G, w, av_val, dm_val, gruppi=None):
-    """Costi per tutte le combinazioni (av, dm) con un'isocrona.
-    Con gruppi (indici di inizio dei gruppi di stelle) restituisce anche le somme per gruppo."""
-    n = len(c)
-    out = np.empty((len(av_val), len(dm_val)) if gruppi is None else (len(av_val), len(dm_val), len(gruppi)))
-    for i, av in enumerate(av_val):
-        x = (c - COEFF_EBR * av) / SC_COLORE
-        yb = (G - COEFF_AG * av) / SC_G
-        Y = (yb[None, :] - np.asarray(dm_val)[:, None] / SC_G).ravel()
-        P = np.column_stack([np.tile(x, len(dm_val)), Y])
-        d, idx = albero.query(P, distance_upper_bound=math.sqrt(TETTO_CHI2))
-        vicino = np.isfinite(d)
-        d2 = np.full(len(d), TETTO_CHI2)
-        d2[vicino] = d[vicino] ** 2
-        # le stelle più brillanti dell'isocrona (binarie) contano al massimo TETTO_BINARIE
-        sopra = np.zeros(len(d), bool)
-        sopra[vicino] = P[vicino, 1] < albero.data[idx[vicino], 1]
-        d2 = np.where(sopra, np.minimum(d2, TETTO_BINARIE), d2).reshape(len(dm_val), n)
-        if gruppi is None:
-            out[i] = (d2 * w[None, :]).sum(axis=1)
-        else:
-            out[i] = np.add.reduceat(d2 * w[None, :], gruppi, axis=1)
+# --- 1.7: verosimiglianza con la densità prevista dall'isocrona ----------------------------------------
+# Fino alla 1.6 il costo misurava solo quanto ogni stella dista dall'isocrona: un'isocrona giovane, con
+# una sequenza principale lunga e anse che attraversano il diagramma, «copriva» sempre tutte le stelle
+# e vinceva anche quando prevedeva stelle dove non ce ne sono (degenerazione età–estinzione: NGC 1647,
+# NGC 6802… nel giro NAS 1.6). Ora ogni tratto dell'isocrona prevede un numero di stelle (funzione di
+# massa iniziale di Kroupa 2001, 30 % di binarie, errori, estinzione differenziale) e il costo è
+# −2 Σ p·log L: le parti vuote dell'isocrona costano. Provato il 26/11/2026 su 15 ammassi veri.
+CMD_X0, CMD_DX, CMD_NX = -0.8, 0.01, 560      # colore BP−RP intrinseco
+CMD_Y0, CMD_DY, CMD_NY = -9.0, 0.025, 880     # M_G
+FRAZIONE_BINARIE = 0.3
+Q_BINARIE = (0.3, 0.5, 0.7, 0.85, 1.0)
+FRAZIONE_CAMPO = (0.02, 0.1, 0.25, 0.5)                   # frazione di stelle di campo tra i membri (provate, si sceglie la migliore)
+DISPERSIONI_AV = (0.0, 0.1, 0.2, 0.35)       # estinzione differenziale provata (A_V)
+SIGMA_COLORE, SIGMA_G = 0.02, 0.03             # allargamento del modello (mag)
+PESO_PARALLASSE = 4.0
+SOGLIA_AMBIGUA = 6.0                           # Δ(−2 log L) sotto cui un'età lontana ≥ 0,5 dex è «ugualmente buona»
+
+
+def _imf_cumulata(m):
+    """Numero cumulativo di stelle per la funzione di massa di Kroupa (2001), continua in 0,5 M☉."""
+    m = np.asarray(m, float)
+    c = 0.5 ** -0.3 / -0.3 - 0.5 * 0.5 ** -1.3 / -1.3
+    return np.where(m < 0.5, m ** -0.3 / -0.3, 0.5 * m ** -1.3 / -1.3 + c)
+
+
+def _deposita(img, col, mg, peso):
+    ix = np.round((col - CMD_X0) / CMD_DX).astype(int)
+    iy = np.round((mg - CMD_Y0) / CMD_DY).astype(int)
+    ok = (ix >= 0) & (ix < CMD_NX) & (iy >= 0) & (iy < CMD_NY) & np.isfinite(peso)
+    np.add.at(img, (iy[ok], ix[ok]), peso[ok])
+
+
+def _campiona(col, mg, n_seg):
+    """Punti fitti lungo l'isocrona; ogni segmento porta le sue stelle, divise tra i suoi punti."""
+    dx, dy = np.diff(col) / CMD_DX, np.diff(mg) / CMD_DY
+    lung = np.hypot(dx, dy)
+    k = np.clip(np.ceil(np.nan_to_num(lung, nan=1.0) / 0.7), 1, 400).astype(int)
+    k = np.where(lung > 300, 1, k)      # salto tra fasi: niente riempimento
+    rip = np.repeat(np.arange(len(dx)), k)
+    t = (np.arange(k.sum()) - np.repeat(np.cumsum(k) - k, k) + 0.5) / np.repeat(k, k)
+    return col[rip] + t * np.diff(col)[rip], mg[rip] + t * np.diff(mg)[rip], (n_seg / k)[rip]
+
+
+def _nucleo_arrossamento(delta_av):
+    """Linea gaussiana lungo il vettore di arrossamento (dispersione delta_av di A_V nell'ammasso)."""
+    if delta_av <= 0:
+        return None
+    t = np.linspace(-3, 3, 61) * delta_av
+    px, py = t * COEFF_EBR / CMD_DX, t * COEFF_AG / CMD_DY
+    r = int(math.ceil(max(np.abs(px).max(), np.abs(py).max()))) + 1
+    k = np.zeros((2 * r + 1, 2 * r + 1))
+    np.add.at(k, (np.round(py).astype(int) + r, np.round(px).astype(int) + r), np.exp(-0.5 * (t / delta_av) ** 2))
+    return k / k.sum()
+
+
+def immagine_isocrona(griglia, feh, eta):
+    """Densità di stelle prevista nel diagramma assoluto (colore intrinseco, M_G), non normalizzata."""
+    f = griglia.feh_vicina(feh)
+    d = griglia.dati[(f, griglia.eta_vicina(f, eta))]
+    m, G, BP, RP = d["massa"], d["G"], d["BP"], d["RP"]
+    img = np.zeros((CMD_NY, CMD_NX))
+    n_seg = np.clip(np.diff(_imf_cumulata(m)), 0, None)
+    off = griglia.offset_colore
+    cs, gs, ws = _campiona(BP - RP + off, G, n_seg)
+    _deposita(img, cs, gs, ws * (1 - FRAZIONE_BINARIE))
+    # binarie non risolte: compagna di massa q·m sulla stessa isocrona, flussi sommati
+    mm = 0.5 * (m[1:] + m[:-1])
+    medie = [0.5 * (x[1:] + x[:-1]) for x in (G, BP, RP)]
+
+    def somma(a, b):
+        return -2.5 * np.log10(10 ** (-0.4 * a) + 10 ** (-0.4 * b))
+    for q in Q_BINARIE:
+        Gb, BPb, RPb = (somma(p, np.interp(q * mm, m, x, left=np.inf)) for p, x in zip(medie, (G, BP, RP)))
+        _deposita(img, BPb - RPb + off, Gb, n_seg * FRAZIONE_BINARIE / len(Q_BINARIE))
+    return gaussian_filter(img, (SIGMA_G / CMD_DY, SIGMA_COLORE / CMD_DX), mode="constant")
+
+
+def _intrinseci(c, G, av_val):
+    """Colori e G intrinseci delle stelle per ogni A_V provata (calcolati una volta sola, dalla 1.9)."""
+    out = []
+    for av in av_val:
+        c0, G0 = togli_arrossamento(c, G, av)
+        out.append((np.round((c0 - CMD_X0) / CMD_DX).astype(int), G0, float(np.median(G - G0)) if len(G) else 0.0))
     return out
 
 
-def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=print, av_max=None, peso_prior=0.1):
-    """Cerca log età, modulo di distanza e A_V che avvicinano di più le stelle all'isocrona."""
+def _costo(img, c, G, w, av_val, dm_val, g_deb, g_bril, fondo, gruppi=None, f_campo=0.02, intr=None):
+    """−2 Σ w log L per tutte le combinazioni (A_V, m−M); con gruppi anche le somme per gruppo.
+    fondo = densità del campo (per mag²) alla posizione di ogni stella; f_campo = sua frazione."""
+    righe = np.concatenate([[0.0], np.cumsum(img.sum(axis=1))])
+    dm_val = np.asarray(dm_val, float)
+    out = np.empty((len(av_val), len(dm_val)) if gruppi is None else (len(av_val), len(dm_val), len(gruppi)))
+    if intr is None:
+        intr = _intrinseci(c, G, av_val)
+    for i, av in enumerate(av_val):
+        ix, G0, ag = intr[i]                     # ag = A_G tipico, per i limiti di magnitudine
+        iy = np.round((G0[None, :] - dm_val[:, None] - CMD_Y0) / CMD_DY).astype(int)
+        ixb = np.broadcast_to(ix, iy.shape)
+        dentro = (iy >= 0) & (iy < CMD_NY) & (ixb >= 0) & (ixb < CMD_NX)
+        v = np.zeros(iy.shape)
+        v[dentro] = img[iy[dentro], ixb[dentro]]
+        # normalizzazione: stelle previste nell'intervallo di magnitudine osservato
+        lo = np.clip(np.round((g_bril - ag - dm_val - CMD_Y0) / CMD_DY).astype(int), 0, CMD_NY)
+        hi = np.clip(np.round((g_deb - ag - dm_val - CMD_Y0) / CMD_DY).astype(int) + 1, 0, CMD_NY)
+        Z = np.maximum(righe[hi] - righe[lo], 1e-300) * CMD_DX * CMD_DY
+        t = -2 * np.log((1 - f_campo) * v / Z[:, None] + f_campo * fondo[None, :]) * w[None, :]
+        out[i] = t.sum(axis=1) if gruppi is None else np.add.reduceat(t, gruppi, axis=1)
+    return out
+
+
+def densita_campo(c, G, c_campo, G_campo, g_deb, g_bril=4.0):
+    """Densità (per mag²) delle stelle di campo nel diagramma osservato, alla posizione delle stelle (c, G).
+    Dalla 1.8: il campo della Via Lattea non è uniforme (si addensa tra le stelle deboli e rosse) e, negli
+    ammassi giovani e lontani, i suoi resti tra i membri sembravano un ammasso vecchio (NGC 7380, IC 1805)."""
+    c1, c2 = np.percentile(c, [0.5, 99.5])
+    area = (c2 - c1 + 0.4) * max(g_deb - max(g_bril, float(np.min(G)) - 0.5), 1.0)
+    uniforme = np.full(len(c), 1.0 / area)
+    if c_campo is None or len(c_campo) < 200:
+        return uniforme
+    bx = np.arange(-1.0, 5.0 + 1e-9, 0.05)
+    by = np.arange(g_bril, g_deb + 0.1 + 1e-9, 0.1)
+    h, _, _ = np.histogram2d(c_campo, G_campo, bins=(bx, by))
+    h = gaussian_filter(h, 1.5, mode="constant")
+    h /= max(h.sum(), 1e-12) * 0.05 * 0.1
+    ix = np.clip(np.digitize(c, bx) - 1, 0, len(bx) - 2)
+    iy = np.clip(np.digitize(G, by) - 1, 0, len(by) - 2)
+    return 0.8 * h[ix, iy] + 0.2 * uniforme       # un po' di fondo uniforme: niente zeri
+
+
+def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=print, av_max=None,
+                    peso_prior=PESO_PARALLASSE, g_deb=None, g_bril=4.0, campo=None, av_atteso=None,
+                    feh_libera=False):
+    """Cerca log età, modulo di distanza e A_V più probabili per i membri (c, G, pesi w)."""
     if len(c) < 15:
         raise ValueError("troppi pochi membri con fotometria buona per l'adattamento")
     rng = np.random.default_rng(2)
     feh_g = griglia.feh_vicina(feh)
     eta_tutte = np.array([e for e in griglia.eta_valori(feh_g) if e <= ETA_MAX + 1e-6])
-    if av_max is None:
-        av_max = 3.0
+    av_max = 3.0 if av_max is None else av_max
+    if g_deb is None:
+        g_deb = float(np.max(G)) + 0.01
     if dist and "dm" in dist:
-        dm_c, dm_s = dist["dm"], dist["dm_err"]
+        dm_c, dm_s = dist["dm"], max(dist["dm_err"], 0.03)
         mezzo = max(4 * dm_s, 0.3)
         dm_lo, dm_hi = dm_c - mezzo, dm_c + mezzo
     else:
-        dm_c, dm_s = None, None
+        dm_c = dm_s = None
         dm_lo, dm_hi = 8.0, 19.5
+    fondo = densita_campo(c, G, *(campo if campo is not None else (None, None)), g_deb, g_bril)
+    nuclei = {d: _nucleo_arrossamento(d) for d in DISPERSIONI_AV}
 
-    def prior(dm_val, pesi=None):
-        """Vincolo della parallasse: 1 sigma di scarto costa quanto il peso_prior delle stelle usate."""
+    def prior(dm_val):
         if dm_c is None:
             return np.zeros(len(dm_val))
-        tot = (w if pesi is None else pesi).sum()
-        return peso_prior * tot * ((np.asarray(dm_val) - dm_c) / dm_s) ** 2
+        return peso_prior * ((np.asarray(dm_val) - dm_c) / dm_s) ** 2
 
-    # passo grosso
-    if len(c) > 1200:
-        k = rng.choice(len(c), 1200, replace=False)
-        cg, Gg, wg = c[k], G[k], w[k]
+    def prior_av(av_val):
+        # vincolo debole sull'estinzione dei cataloghi (1.9): esclude le soluzioni «giovanissimo e senza
+        # polvere» (NGC 7031, NGC 7067, M 18) senza imporre il valore pubblicato
+        if not av_atteso:
+            return np.zeros(len(av_val))
+        return ((np.asarray(av_val) - av_atteso[0]) / av_atteso[1]) ** 2
+
+    cache = {}
+
+    def immagini(e, f=None):
+        chiave = (feh_g if f is None else f, e)
+        if chiave not in cache:
+            base = immagine_isocrona(griglia, chiave[0], e)
+            cache[chiave] = {d: (base if k is None else np.clip(fftconvolve(base, k, mode="same"), 0, None))
+                             for d, k in nuclei.items()}
+        return cache[chiave]
+
+    # passo grosso (al massimo 1500 stelle)
+    if len(c) > 1500:
+        k = rng.choice(len(c), 1500, replace=False)
     else:
-        cg, Gg, wg = c, G, w
+        k = np.arange(len(c))
+    cg, Gg, wg, fg = c[k], G[k], w[k], fondo[k]
     eta_g = eta_tutte[::2]
-    av_g = np.arange(0.0, av_max + 1e-9, 0.1)
-    passo_dm = 0.1 if (dm_hi - dm_lo) / 0.1 <= 40 else 0.25
+    av_g = np.arange(0.0, av_max + 1e-9, 0.05)
+    passo_dm = 0.05 if (dm_hi - dm_lo) / 0.05 <= 60 else 0.2
     dm_g = np.arange(dm_lo, dm_hi + 1e-9, passo_dm)
     migliore = (np.inf, None)
-    alberi = {}
+    profilo = np.full(len(eta_g), np.inf)
+    intr_g = _intrinseci(cg, Gg, av_g)
+    # metallicità: quella data o (globulari senza [Fe/H] nota, dalla 2.0) tutte quelle della griglia
+    feh_prova = list(griglia.feh_valori) if feh_libera else [feh_g]
     for j, e in enumerate(eta_g):
-        iso = griglia.isocrona(feh_g, e)
-        alberi[e] = cKDTree(_punti_densi(iso["colore"], iso["G"]))
-        C = _costo(alberi[e], cg, Gg, wg, av_g, dm_g) + prior(dm_g, wg)[None, :]
-        i, k2 = np.unravel_index(np.argmin(C), C.shape)
-        if C[i, k2] < migliore[0]:
-            migliore = (C[i, k2], (e, av_g[i], dm_g[k2]))
+        for f in feh_prova:
+            for d, im in immagini(e, f).items():
+                for fc in FRAZIONE_CAMPO:
+                    C = (_costo(im, cg, Gg, wg, av_g, dm_g, g_deb, g_bril, fg, f_campo=fc, intr=intr_g)
+                         + prior(dm_g)[None, :] + prior_av(av_g)[:, None])
+                    i, k2 = np.unravel_index(np.argmin(C), C.shape)
+                    profilo[j] = min(profilo[j], C[i, k2])
+                    if C[i, k2] < migliore[0]:
+                        migliore = (C[i, k2], (e, av_g[i], dm_g[k2], d, fc, f))
+            while len(cache) > 3:          # in memoria solo le ultime immagini
+                cache.pop(next(iter(cache)))
         if j % 10 == 0:
             avviso(f"  isocrone: {j + 1}/{len(eta_g)}")
-    e0, av0, dm0 = migliore[1]
+    e0, av0, dm0, d0, fc0, feh_g = migliore[1]
+    profilo = profilo - profilo.min()
+    lontane = np.abs(eta_g - e0) >= 0.5 - 1e-6
+    eta_alt = float(eta_g[lontane][np.argmin(profilo[lontane])]) if lontane.any() else None
+    ambigua = bool(lontane.any() and profilo[lontane].min() < SOGLIA_AMBIGUA)
 
-    # passo fine attorno al minimo, con tutte le stelle (al massimo 3000), divise in 20 gruppi
-    # casuali: ricampionando i gruppi (bootstrap) si stima l'incertezza dei parametri
-    k = rng.permutation(len(c))[:3000]
-    cf, Gf, wf = c[k], G[k], w[k]
+    # passo fine attorno al minimo (al massimo 4000 stelle, in 20 gruppi per il bootstrap)
+    cache.clear()
+    k = rng.permutation(len(c))[:4000]
+    cf, Gf, wf, ff = c[k], G[k], w[k], fondo[k]
     n_gruppi = int(min(20, max(5, len(cf) // 15)))
     gruppi = np.linspace(0, len(cf), n_gruppi + 1).astype(int)[:-1]
     eta_f = eta_tutte[(eta_tutte >= e0 - 0.25 - 1e-6) & (eta_tutte <= e0 + 0.25 + 1e-6)]
     av_f = np.arange(max(0.0, av0 - 0.3), min(av_max, av0 + 0.3) + 1e-9, 0.02)
     dm_f = np.arange(max(dm_lo, dm0 - 0.4), min(dm_hi, dm0 + 0.4) + 1e-9, 0.02)
     cubo_g = np.empty((len(eta_f), len(av_f), len(dm_f), n_gruppi))
+    intr_f = _intrinseci(cf, Gf, av_f)
     for j, e in enumerate(eta_f):
-        if e not in alberi:
-            iso = griglia.isocrona(feh_g, e)
-            alberi[e] = cKDTree(_punti_densi(iso["colore"], iso["G"]))
-        cubo_g[j] = _costo(alberi[e], cf, Gf, wf, av_f, dm_f, gruppi)
-    pr = prior(dm_f, wf)[None, None, :]
+        cubo_g[j] = _costo(immagini(e)[d0], cf, Gf, wf, av_f, dm_f, g_deb, g_bril, ff, gruppi, fc0, intr_f)
+        cache.clear()
+    pr = prior(dm_f)[None, None, :] + prior_av(av_f)[None, :, None]
     cubo = cubo_g.sum(axis=3) + pr
     j, i, k2 = np.unravel_index(np.argmin(cubo), cubo.shape)
-    cmin = cubo[j, i, k2]
-    neff = max(wf.sum() - 3, 1.0)
-    # bootstrap sui gruppi
     campioni = []
     for _ in range(300):
         conteggi = rng.multinomial(n_gruppi, np.full(n_gruppi, 1 / n_gruppi)).astype(float)
@@ -962,14 +1288,15 @@ def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=prin
     campioni = np.array(campioni)
 
     def errore(colonna, sistematico):
-        # statistico (bootstrap) e sistematico del metodo (binarie, modelli), sommati in quadratura;
-        # i sistematici vengono dalle prove con ammassi simulati con il 20-30 % di binarie
+        # statistico (bootstrap) e sistematico del metodo (modelli, binarie), sommati in quadratura
         lo, hi = np.percentile(campioni[:, colonna], [16, 84])
         return float(math.hypot((hi - lo) / 2, sistematico))
 
     res = dict(feh=float(feh_g), log_eta=float(eta_f[j]), av=float(av_f[i]), dm=float(dm_f[k2]),
                err_log_eta=errore(0, 0.10), err_av=errore(1, 0.05), err_dm=errore(2, 0.03),
-               chi2_ridotto=float(cmin / neff), n_stelle=int(len(cf)),
+               chi2_ridotto=float(cubo[j, i, k2] / max(wf.sum(), 1.0)), n_stelle=int(len(cf)),
+               dispersione_av=float(d0), frazione_campo=float(fc0), feh_adattata=bool(feh_libera), eta_alternativa=eta_alt if ambigua else None,
+               profilo_eta=[eta_g.tolist(), [round(float(p), 2) for p in profilo]],
                bordo_eta=bool(j in (0, len(eta_f) - 1) and eta_f[j] not in (eta_tutte[0], eta_tutte[-1])))
     res["dist_pc"] = 10 ** (res["dm"] / 5 + 1)
     res["err_dist_pc"] = res["dist_pc"] * math.log(10) / 5 * res["err_dm"]
@@ -978,17 +1305,22 @@ def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=prin
         dubbi.append("eta_max")
     if res["log_eta"] <= eta_tutte[0] + 1e-6:
         dubbi.append("eta_min")
-    if res["av"] >= av_max - 0.021 or (res["av"] <= 0.0 + 1e-6 and False):
+    if res["av"] >= av_max - 0.021:
         dubbi.append("av_max")
     if abs(res["dm"] - dm_lo) < 0.021 or abs(res["dm"] - dm_hi) < 0.021:
         dubbi.append("dm_bordo")
+    if ambigua:
+        dubbi.append("eta_ambigua")
+    if fc0 >= max(FRAZIONE_CAMPO) - 1e-9 and tipo == "aperto":
+        dubbi.append("campo_alto")          # 2.0: circa metà dei «membri» sembra campo → età meno sicura
     res["dubbi"] = dubbi
     return res
 
 
 def isocrona_spostata(griglia, feh, log_eta, dm, av):
     iso = griglia.isocrona(feh, log_eta)
-    return dict(colore=iso["colore"] + COEFF_EBR * av, G=iso["G"] + dm + COEFF_AG * av,
+    colore, G = arrossa(iso["colore"], iso["G"], av)
+    return dict(colore=colore, G=G + dm,
                 massa=iso["massa"], fase=iso["fase"], feh=iso["feh"], eta=iso["eta"])
 
 
@@ -1010,22 +1342,60 @@ def analizza(amm, griglia=None, forza=False, avviso=print, soglia=0.7):
     return an
 
 
-def feh_efficace(amm, feh):
-    """[M/H] da usare con le isocrone: per i globulari aggiunge la correzione per gli elementi α."""
-    return feh + (CORREZIONE_ALFA_GLOBULARI if amm.get("tipo") == "globulare" else 0.0)
+def feh_efficace(amm, feh, griglia=None):
+    """Metallicità da usare con le isocrone. Globulari: con le isocrone α (1.9) è [Fe/H] stesso; con quelle
+    a composizione solare si aggiunge la correzione per gli elementi α (Salaris et al. 1993)."""
+    if amm.get("tipo") != "globulare" or (griglia is not None and "afe_p4" in griglia.origine):
+        return feh
+    return feh + CORREZIONE_ALFA_GLOBULARI
 
 
 def riadatta(an, griglia, feh, avviso=print, diretta=False):
     """feh = [Fe/H] dell'ammasso (per i globulari si aggiunge la correzione α);
     con diretta=True è già la metallicità dell'isocrona (tendina della finestra)."""
     dp = an.get("dist_plx") or {}
+    griglia = griglia_per(an, griglia)
     c, G, w = stelle_per_adattamento(an["dati"], an["p"], an["soglia"], an["ammasso"].get("tipo", "aperto"),
                                      dp.get("dm"))
-    av_max = 3.0 if an["ammasso"].get("tipo") == "aperto" else 2.0
-    res = adatta_isocrone(c, G, w, griglia, feh if diretta else feh_efficace(an["ammasso"], feh), an.get("dist_plx"), an["ammasso"].get("tipo"), avviso, av_max)
+    tipo = an["ammasso"].get("tipo", "aperto")
+    av_max = 4.0 if tipo == "aperto" else 2.0
+    # stesso limite debole usato per scegliere le stelle (serve a normalizzare le stelle previste)
+    g_deb = 19.0 if tipo == "globulare" else 18.0
+    if dp.get("dm") is not None:
+        g_deb = min(g_deb, dp["dm"] + MG_MAX)
+    # stelle di campo della stessa richiesta Gaia (stessa finestra di parallasse), con gli stessi tagli
+    c_campo, G_campo, _ = stelle_per_adattamento(an["dati"], 1.0 - an["p"], 0.7, tipo, dp.get("dm"))
+    av_lett = [v["av"] for v in (an.get("lett") or {}).values() if v and v.get("av") is not None]
+    av_atteso = None
+    if tipo == "aperto" and av_lett:
+        av_atteso = (float(np.mean(av_lett)), max(0.4, float(np.ptp(av_lett))))
+    dist = an.get("dist_plx")
+    harris = dati_harris(an["ammasso"]) if tipo == "globulare" else None
+    if harris:
+        # 2.0: [Fe/H] di Harris per i globulari senza metallicità nota (sul NAS prima tutti −1,5), e distanza
+        # di Harris combinata con quella della parallasse (σ 0,1 mag): la parallasse dei globulari lontani
+        # è debole e le distanze uscivano troppo grandi (M 13 8,1 invece di ~7,4 kpc → età troppo giovani)
+        if harris.get("feh") is not None and an["ammasso"].get("feh_ignota") and not diretta:
+            feh = harris["feh"]
+        if harris.get("plx_vb21") and dist and dist.get("dm") is not None:
+            plx = harris["plx_vb21"]
+            dm_h = 5 * math.log10(1000 / plx) - 5
+            s_h = max(0.03, 5 / math.log(10) * harris["e_plx_vb21"] / plx)
+        elif harris.get("dist_kpc") and dist and dist.get("dm") is not None:
+            dm_h, s_h = 5 * math.log10(harris["dist_kpc"] * 1000) - 5, 0.1
+        else:
+            dm_h = None
+        if dm_h is not None:
+            s_p = max(dist["dm_err"], 0.03)
+            pes = (1 / s_p ** 2, 1 / s_h ** 2)
+            dist = dict(dist, dm=(dist["dm"] * pes[0] + dm_h * pes[1]) / sum(pes), dm_err=1 / math.sqrt(sum(pes)))
+    res = adatta_isocrone(c, G, w, griglia, feh if diretta else feh_efficace(an["ammasso"], feh, griglia), dist,
+                          tipo, avviso, av_max, g_deb=g_deb, campo=(c_campo, G_campo),
+                          av_atteso=av_atteso)
     avviso(f"  log età {res['log_eta']:.2f} ± {res['err_log_eta']:.2f}, m−M {res['dm']:.2f} ± {res['err_dm']:.2f}, "
            f"A_V {res['av']:.2f} ± {res['err_av']:.2f}, [Fe/H] {res['feh']:+.2f}")
     res["tipo"] = an["ammasso"].get("tipo", "aperto")
+    res["harris"] = harris
     return res
 
 
@@ -1077,12 +1447,25 @@ def righe_risultati(an, lingua, valori=None):
         r.append((T(lingua, "distanza"), testo_d))
         r.append((T(lingua, "dm"), f"{num(v['dm'], 2, lingua)} ± {num(v.get('err_dm'), 2, lingua)}"))
         r.append((T(lingua, "av"), f"{num(v['av'], 2, lingua)} ± {num(v.get('err_av'), 2, lingua)}"))
+        if v.get("dispersione_av"):
+            r.append((T(lingua, "dispersione_av"), num(v["dispersione_av"], 2, lingua)))
         etichetta_feh = T(lingua, "metallicita")
         if an.get("ammasso", {}).get("tipo") == "globulare":
-            etichetta_feh = etichetta_feh.replace("[Fe/H]", "[M/H] (α)")
-        r.append((etichetta_feh, f"{v['feh']:+.2f}".replace(".", "," if lingua == "it" else ".")))
+            etichetta_feh += " ([α/Fe] = +0.4)" if griglia_alfa() is not None else ""
+            if griglia_alfa() is None:
+                etichetta_feh = etichetta_feh.replace("[Fe/H]", "[M/H] (α)")
+        valore_feh = f"{v['feh']:+.2f}".replace(".", "," if lingua == "it" else ".")
+        if v.get("feh_adattata"):
+            valore_feh += " (" + T(lingua, "feh_adattata") + ")"
+        r.append((etichetta_feh, valore_feh))
         if v.get("dubbi"):
-            r.append(("⚠ " + T(lingua, "dubbio"), "; ".join(T(lingua, d) for d in v["dubbi"])))
+            testi = []
+            for d in v["dubbi"]:
+                t = T(lingua, d)
+                if d == "eta_ambigua" and v.get("eta_alternativa") is not None:
+                    t += f" ({testo_eta(v['eta_alternativa'], lingua)})"
+                testi.append(t)
+            r.append(("⚠ " + T(lingua, "dubbio"), "; ".join(testi)))
     m = an.get("membri") or {}
     if m:
         r.append((T(lingua, "membri"), f"{m['n_membri']} / {m['n_stelle']}"))
@@ -1142,6 +1525,7 @@ def _firma(fig):
 
 
 def disegna_hr(fig, an, lingua, valori=None, griglia=None, soglia=None, evidenzia=None):
+    griglia = griglia_per(an, griglia)
     """Disegna il diagramma colore-magnitudine. Restituisce (ax, punti_membri, indici, linea_isocrona)."""
     soglia = an["soglia"] if soglia is None else soglia
     fig.clear()
@@ -1203,7 +1587,7 @@ def testo_riquadro(v, lingua):
         feh = feh.replace(".", ",")
     return "\n".join([f"{T(lingua, 'eta')}: {testo_eta(v['log_eta'], lingua)}",
                       f"{T(lingua, 'distanza')}: {intero(10 ** (v['dm'] / 5 + 1), lingua)} pc",
-                      f"A_V: {num(v['av'], 2, lingua)}", f"{'[M/H]' if v.get('tipo') == 'globulare' else '[Fe/H]'}: {feh}"])
+                      f"A_V: {num(v['av'], 2, lingua)}", f"{'[M/H]' if v.get('tipo') == 'globulare' and griglia_alfa() is None else '[Fe/H]'}: {feh}"])
 
 
 def aggiorna_isocrona(linea, riquadro, griglia, v, lingua):
@@ -1319,12 +1703,31 @@ def _pagina_testo(ax, an, lingua, valori):
         riga(f"   {b}", 10, passo=0.006)
     y -= 0.02
     riga(f"{T(lingua, 'fonte_dati')}: {an.get('fonte', '')} · {an['membri']['metodo']}", 8.5, colore="#a9b3cc")
-    note = [T(lingua, "nota_isocrone"), T(lingua, "nota_estinzione"), T(lingua, "nota_colori"), T(lingua, "nota_lett")]
+    riga(f"{T(lingua, 'data_analisi')} {an['data']} · H-R Diagrams {VERSIONE}", 8.5, colore="#a9b3cc")
+    riga(T(lingua, "vedi_note"), 8.5, colore="#a9b3cc")
+
+
+def note_metodo(amm, lingua):
+    """Note sul metodo (dalla 1.7 nella terza pagina della scheda)."""
+    note = [T(lingua, "nota_isocrone"), T(lingua, "nota_metodo"), T(lingua, "nota_estinzione"),
+            T(lingua, "nota_colori"), T(lingua, "nota_lett")]
     if amm.get("tipo") == "globulare":
         note.insert(1, T(lingua, "nota_alfa"))
-    for nota in note:
-        riga(nota, 8.5, colore="#a9b3cc")
-    riga(f"{T(lingua, 'data_analisi')} {an['data']} · H-R Diagrams {VERSIONE}", 8.5, colore="#a9b3cc")
+    return note
+
+
+def _pagina_note(fig, an, lingua):
+    import textwrap
+    fig.patch.set_facecolor(SFONDO)
+    fig.text(0.06, 0.93, f"{nome_ammasso(an['ammasso'], lingua)} – {T(lingua, 'titolo_note')}", fontsize=17,
+             weight="bold", color=TESTO, va="top")
+    y = 0.85
+    for nota in note_metodo(an["ammasso"], lingua):
+        for pezzo in textwrap.wrap(nota, 110):
+            fig.text(0.06, y, pezzo, fontsize=11, color=TESTO, va="top")
+            y -= 0.035
+        y -= 0.02
+    _firma(fig)
 
 
 class _ScalaUno:
@@ -1343,6 +1746,7 @@ def salva_pdf(percorso, an, lingua, griglia=None, valori=None):
 
 
 def _salva_pdf(percorso, an, lingua, griglia=None, valori=None):
+    griglia = griglia_per(an, griglia)
     if not HA_MPL:
         raise RuntimeError(T(lingua, "senza_mpl"))
     percorso = Path(percorso)
@@ -1359,6 +1763,10 @@ def _salva_pdf(percorso, an, lingua, griglia=None, valori=None):
         FigureCanvasAgg(fig2)
         disegna_membri(fig2, an, lingua)
         pdf.savefig(fig2, facecolor=SFONDO)
+        fig3 = Figure(figsize=(11.69, 8.27))
+        FigureCanvasAgg(fig3)
+        _pagina_note(fig3, an, lingua)
+        pdf.savefig(fig3, facecolor=SFONDO)
         info = pdf.infodict()
         info["Title"] = (f"Diagramma H-R – {nome_ammasso(an['ammasso'], lingua)}" if lingua == "it"
                          else f"H-R diagram – {nome_ammasso(an['ammasso'], lingua)}")

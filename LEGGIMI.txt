@@ -1,6 +1,82 @@
-DIAGRAMMI H-R – versione 1.5 (25 novembre 2026)
+DIAGRAMMI H-R – versione 2.1 (29 novembre 2026)
 © 2026 Edoardo Battistel
 =====================================================================
+
+Novità della 2.1
+----------------
+- Globulari: la distanza di confronto è la parallasse media di Gaia di Vasiliev & Baumgardt (2021,
+  170 globulari, file parallassi_globulari.csv nel programma) invece della distanza di Harris (1997),
+  più corta del 5–10 %: nel giro NAS 2.0 spingeva 43 globulari su 88 al limite di età.
+- Isocrone α estese fino a [Fe/H] 0 (prima −0,5), per i globulari ricchi di metalli del bulge.
+
+Novità della 2.0
+----------------
+- Globulari: metallicità e distanza dal catalogo di Harris (1996, revisione 1997), incluso nel
+  programma (harris_globulari.csv, 147 globulari). Sul NAS prima tutti i globulari usavano
+  [Fe/H] = −1,5; la distanza di Harris si combina con quella della parallasse, che per i
+  globulari lontani è debole (le distanze uscivano troppo grandi e le età troppo giovani).
+- Isocrone α a [Fe/H] −2,25 (interpolate tra −2,0 e −2,5 lungo le stesse fasi evolutive):
+  M 92 ora 12,6 miliardi di anni (prima al limite). M 13, M 92 e NGC 6397: tutti 12,6 miliardi.
+- Ammassi giovani: nuovo avviso «molte stelle di campo tra i membri: età meno affidabile»
+  quando circa metà dei membri sembra stelle di campo. Provate e scartate due correzioni
+  (solo membri con probabilità ≥ 0,9; solo stelle brillanti): peggioravano gli ammassi giusti.
+
+Novità della 1.9
+----------------
+- Estinzione dipendente dal colore della stella (coefficienti Gaia di Babusiaux et al. 2018, gli
+  stessi usati per le età di Cantat-Gaudin). Prima un solo rapporto, giusto per le stelle
+  arancioni: per le stelle calde e blu degli ammassi giovani l'estinzione usciva gonfiata del 25 %.
+  Su 25 ammassi di prova la differenza mediana da Cantat-Gaudin è scesa da +0,48 a +0,01.
+- Globulari con isocrone MIST v2.5 arricchite in elementi α ([α/Fe] = +0,4, Dotter et al. 2026),
+  incluse nel programma (file MIST_v2.5_afe_p4_vvcrit0.4_gaia.npz, 4,6 MB). Con queste isocrone
+  non serve la correzione del colore. M 13 11,2 miliardi di anni, NGC 6397 12,6 (prima al limite).
+  M 92 resta al limite: la griglia ha [Fe/H] −2,0 e −2,5, non −2,3.
+- Vincolo debole sull'estinzione dei cataloghi (incertezza almeno 0,4) per gli ammassi aperti:
+  esclude soluzioni assurde «giovanissimo e senza polvere».
+- Corretto un tratto spurio delle isocrone dopo l'AGB (salto verso le nane bianche).
+- Nuove prove nell'autotest: isocrone α ed estinzione.
+
+Novità della 1.8
+----------------
+- Membri degli ammassi lontani: il centro dell'ammasso (moto proprio e parallasse) resta vicino ai
+  valori dei cataloghi per tutto il calcolo (entro 0,5 mas/anno e il 20 % della parallasse). Prima
+  poteva scivolare verso le stelle di fondo più lontane con lo stesso moto: per NGC 7380 i «membri»
+  erano a 0,19 mas invece di 0,33, e l'età usciva 2 miliardi di anni invece di pochi milioni.
+- Le stelle di campo rimaste tra i membri sono descritte con la distribuzione delle stelle di
+  campo vere della stessa zona (non più un fondo uniforme); l'adattamento sceglie quante sono.
+- Prova su 25 ammassi aperti: 20 concordano con almeno un catalogo entro 0,3 dex (1.7: 15).
+  Esempi: IC 1805 4 milioni di anni (1.7: 1,8 miliardi), NGC 3572 4,5 milioni (1.7: 4 miliardi).
+  Restano difficili alcuni ammassi giovani molto contaminati (NGC 7380, NGC 7067, M 18).
+
+Novità della 1.7
+----------------
+- Adattamento delle isocrone rifatto (verosimiglianza). Prima contava solo quanto ogni stella dista
+  dall'isocrona: un'isocrona giovane, con la sequenza principale lunga e le anse che attraversano
+  il diagramma, «copriva» sempre tutte le stelle e vinceva anche quando prevedeva stelle dove non
+  ce ne sono. Ora ogni tratto dell'isocrona prevede un numero di stelle (funzione di massa di
+  Kroupa, 30 % di binarie, polvere che varia dentro l'ammasso) e le parti vuote costano.
+  Prova su 10 ammassi sbagliati nel giro NAS 1.6: 7 ora concordano con almeno un catalogo entro
+  0,3 dex (prima 1). Esempio NGC 6802: 708 milioni di anni (catalogo 661; la 1.6 diceva 2 milioni).
+  Ammassi già giusti: uguali o più vicini alla letteratura (M 67 4,5 miliardi di anni, letteratura 4,3;
+  Pleiadi 141 milioni, prima 178); M 35 200 milioni (prima 141, letteratura 150–160).
+- Nuova riga «Estinzione differenziale ΔA_V» nella scheda.
+- Nuovo avviso «un'età molto diversa va quasi altrettanto bene» (con l'età alternativa).
+- Estinzione massima cercata per gli aperti: A_V 4 (prima 3).
+- Scheda PDF di 3 pagine: le note sul metodo sono passate nella terza.
+
+Novità della 1.6
+----------------
+- Confronto con la letteratura corretto: prima il programma prendeva la riga del catalogo più
+  vicina in cielo. Per M 35 in Hunt & Reffert era Kharchenko 1, un altro ammasso molto più
+  lontano, e il programma cercava i membri a 2400 pc invece che a 850. Ora la riga si sceglie per
+  nome (M 35 = NGC 2168). Se il nome non c'è, il programma prende la riga che concorda con
+  Cantat-Gaudin in moto proprio e parallasse; se nessuna concorda, non usa quel catalogo.
+- Ricerca dei membri più robusta: se il gruppo di stelle trovato non corrisponde all'ammasso
+  atteso, o è troppo sparpagliato (fondo della Via Lattea), il programma lo scarta. La
+  dispersione dei moti propri del gruppo ha un limite fisico che dipende dalla distanza.
+  Nel giro sul NAS della 1.5 circa 70 ammassi aperti avevano età lontane dal catalogo per
+  questo motivo (es. NGC 6802, NGC 3603, NGC 6871).
+- I dati di letteratura salvati vengono riscaricati (nuova copia «_v5»).
 
 Novità della 1.5
 ----------------

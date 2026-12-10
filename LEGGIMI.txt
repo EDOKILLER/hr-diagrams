@@ -1,6 +1,13 @@
-DIAGRAMMI H-R – versione 2.0 (29 novembre 2026)
+DIAGRAMMI H-R – versione 2.1 (29 novembre 2026)
 © 2026 Edoardo Battistel
 =====================================================================
+
+Novità della 2.1
+----------------
+- Globulari: la distanza di confronto è la parallasse media di Gaia di Vasiliev & Baumgardt (2021,
+  170 globulari, file parallassi_globulari.csv nel programma) invece della distanza di Harris (1997),
+  più corta del 5–10 %: nel giro NAS 2.0 spingeva 43 globulari su 88 al limite di età.
+- Isocrone α estese fino a [Fe/H] 0 (prima −0,5), per i globulari ricchi di metalli del bulge.
 
 Novità della 2.0
 ----------------

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Diagrammi H-R – motore di calcolo (versione 2.0)
+Diagrammi H-R – motore di calcolo (versione 2.1)
 © 2026 Edoardo Battistel
 
 Per un ammasso stellare:
@@ -52,7 +52,7 @@ try:
 except Exception:  # pragma: no cover
     HA_MPL = False
 
-VERSIONE = "2.0"
+VERSIONE = "2.1"
 FIRMA = "© 2026 Edoardo Battistel"
 UA = f"DiagrammiHR/{VERSIONE} (Python urllib)"
 
@@ -164,7 +164,7 @@ TESTI = {
         "lett_globulari": "Cantat-Gaudin 2020 e Hunt & Reffert 2023 sono cataloghi di ammassi aperti: per i "
                           "globulari non danno età affidabili (non mostrate).",
         "nota_alfa": "Globulari: isocrone MIST v2.5 arricchite in elementi α, [α/Fe] = +0,4 (Dotter et al. 2026; "
-                     "[Fe/H] −2,25 interpolata); [Fe/H] e distanza di confronto dal catalogo di Harris (1996, rev. 1997).",
+                     "[Fe/H] −2,25 interpolata); [Fe/H] dal catalogo di Harris (1996, rev. 1997), parallasse di confronto da Vasiliev & Baumgardt (2021).",
         "dubbio": "Da verificare", "eta_max": "età al limite massimo (14 miliardi di anni)",
         "eta_min": "età al limite minimo (1 milione di anni)", "av_max": "estinzione al limite massimo",
         "dm_bordo": "distanza al bordo dell'intervallo della parallasse",
@@ -869,7 +869,17 @@ def griglia_alfa():
 
 
 NOME_HARRIS = "harris_globulari.csv"
+NOME_PLX_GLOB = "parallassi_globulari.csv"
 _harris = None
+_plx_glob = None
+
+
+def _leggi_tabella(nome):
+    for p in (Path(getattr(sys, "_MEIPASS", "")) / nome, Path(__file__).resolve().parent / nome):
+        if p.is_file():
+            righe = [r for r in p.read_text(encoding="utf-8").splitlines() if r and not r.startswith("#")]
+            return list(csv.DictReader(righe))
+    return []
 
 
 def dati_harris(amm):
@@ -899,7 +909,16 @@ def dati_harris(amm):
     if trovato is None:
         return None
     num = lambda x: float(x) if x not in ("", None) else None
-    return dict(id=trovato["id"], feh=num(trovato["feh"]), ebv=num(trovato["ebv"]), dist_kpc=num(trovato["rsun"]))
+    ris = dict(id=trovato["id"], feh=num(trovato["feh"]), ebv=num(trovato["ebv"]), dist_kpc=num(trovato["rsun"]))
+    # 2.1: parallasse media Gaia EDR3 di Vasiliev & Baumgardt 2021 (le distanze di Harris 1997 sono più corte del
+    # 5–10 % di quelle moderne e spingevano le età dei globulari al limite: 43 su 88 nel giro NAS 2.0)
+    global _plx_glob
+    if _plx_glob is None:
+        _plx_glob = _leggi_tabella(NOME_PLX_GLOB)
+    vb = next((r for r in _plx_glob if _nome_normale(r["id"]) == _nome_normale(trovato["id"])), None)
+    if vb and num(vb["plx"]) and num(vb["plx"]) > 0:
+        ris.update(plx_vb21=num(vb["plx"]), e_plx_vb21=num(vb["e_plx"]))
+    return ris
 
 
 def griglia_per(an, griglia):
@@ -1358,8 +1377,15 @@ def riadatta(an, griglia, feh, avviso=print, diretta=False):
         # è debole e le distanze uscivano troppo grandi (M 13 8,1 invece di ~7,4 kpc → età troppo giovani)
         if harris.get("feh") is not None and an["ammasso"].get("feh_ignota") and not diretta:
             feh = harris["feh"]
-        if harris.get("dist_kpc") and dist and dist.get("dm") is not None:
+        if harris.get("plx_vb21") and dist and dist.get("dm") is not None:
+            plx = harris["plx_vb21"]
+            dm_h = 5 * math.log10(1000 / plx) - 5
+            s_h = max(0.03, 5 / math.log(10) * harris["e_plx_vb21"] / plx)
+        elif harris.get("dist_kpc") and dist and dist.get("dm") is not None:
             dm_h, s_h = 5 * math.log10(harris["dist_kpc"] * 1000) - 5, 0.1
+        else:
+            dm_h = None
+        if dm_h is not None:
             s_p = max(dist["dm_err"], 0.03)
             pes = (1 / s_p ** 2, 1 / s_h ** 2)
             dist = dict(dist, dm=(dist["dm"] * pes[0] + dm_h * pes[1]) / sum(pes), dm_err=1 / math.sqrt(sum(pes)))

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Diagrammi H-R (versione 1.8) – finestra e comandi
+Diagrammi H-R (versione 1.9) – finestra e comandi
 © 2026 Edoardo Battistel
 
 Uso:
@@ -528,6 +528,11 @@ def avvia_finestra():
                 return self.an["ammasso"].get("feh", 0.0) if self.an else 0.0
 
         # ---------------------------------------------------------- risultati
+        @property
+        def griglia_attiva(self):
+            """Isocrone dell'ammasso mostrato: α-arricchite (MIST v2.5) per i globulari (dalla 1.9)."""
+            return M.griglia_per(self.an, self.griglia) if self.griglia is not None else None
+
         def _analisi_arrivata(self, an):
             self.an = an
             self.var_soglia.set(an["soglia"])
@@ -535,7 +540,7 @@ def avvia_finestra():
                 self.valori = dict(an["adattamento"])
             elif self.griglia is not None:
                 dp = an.get("dist_plx") or {}
-                feh = self.griglia.feh_vicina(an["ammasso"].get("feh", 0.0))
+                feh = self.griglia_attiva.feh_vicina(an["ammasso"].get("feh", 0.0))
                 self.valori = dict(log_eta=9.0, dm=dp.get("dm", 10.0), av=0.3, feh=feh)
             else:
                 self.valori = None
@@ -552,8 +557,9 @@ def avvia_finestra():
                 return
             salvati = dict(v)
             if self.griglia is not None:
-                self.cb_feh.configure(values=[f"{f:+.2f}" for f in self.griglia.feh_valori])
-                self.var_feh.set(f"{self.griglia.feh_vicina(v['feh']):+.2f}")
+                g = self.griglia_attiva
+                self.cb_feh.configure(values=[f"{f:+.2f}" for f in g.feh_valori])
+                self.var_feh.set(f"{g.feh_vicina(v['feh']):+.2f}")
             var, sc, _ = self.cursori["dm"]
             sc.configure(from_=round(v["dm"] - 2.0, 2), to=round(v["dm"] + 2.0, 2))
             for k in ("log_eta", "dm", "av"):
@@ -577,8 +583,9 @@ def avvia_finestra():
                 return
             for k in ("log_eta", "dm", "av"):
                 self.valori[k] = float(self.cursori[k][0].get())
-            self.valori["feh"] = self.griglia.feh_vicina(self._feh_scelta())
-            self.valori["log_eta"] = self.griglia.eta_vicina(self.valori["feh"], self.valori["log_eta"])
+            g = self.griglia_attiva
+            self.valori["feh"] = g.feh_vicina(self._feh_scelta())
+            self.valori["log_eta"] = g.eta_vicina(self.valori["feh"], self.valori["log_eta"])
             self._aggiorna_etichette_cursori()
             if self._timer:
                 self.root.after_cancel(self._timer)
@@ -588,7 +595,7 @@ def avvia_finestra():
             self._timer = None
             d = self.disegno
             if d and d.get("linea") is not None:
-                M.aggiorna_isocrona(d["linea"], d["riquadro"], self.griglia, self.valori, self.lingua)
+                M.aggiorna_isocrona(d["linea"], d["riquadro"], self.griglia_attiva, self.valori, self.lingua)
                 self.can_hr.draw_idle()
                 self._scrivi_risultati()
             else:
@@ -914,6 +921,13 @@ def autotest():
                "---\t---\t---\t---\t---\t---\t---\t---\t---\n0.01\tMelotte_22\t19.997\t-45.548\t7.36\t7.89\t0.17\t5.63\t135\n")
         v = M._valori_lett(*[x[0] if i else x for i, x in enumerate(M._leggi_tsv_vizier(tsv))])
         prova("lettura tabelle VizieR", v["log_eta"] == 7.89 and v["dist_pc"] == 135 and v["nome"] == "Melotte_22")
+    ga = M.griglia_alfa()
+    prova("isocrone α dei globulari (MIST v2.5, nel programma)",
+          ga is not None and len(ga.feh_valori) == 8 and ga.offset_colore == 0.0,
+          f"{len(ga.dati)} isocrone, [Fe/H] {ga.feh_valori[0]:+.2f}…{ga.feh_valori[-1]:+.2f}" if ga else "file mancante")
+    c0 = np.array([0.0, 1.0]); c, G = M.arrossa(c0, np.zeros(2), 1.0); x0, _ = M.togli_arrossamento(c, G, 1.0)
+    prova("estinzione dipendente dal colore", abs(c[0] - c0[0] - 0.527) < 0.01 and np.allclose(x0, c0, atol=1e-3),
+          f"E(BP−RP)/A_V stella calda {c[0] - c0[0]:.3f}, arancione {c[1] - c0[1]:.3f}")
     prova("griglia MIST vera già pronta (facoltativo)", True, "sì" if M.griglia_pronta() else
           "no: si scarica alla prima analisi o con --prepara-mist")
     ok = all(esiti)

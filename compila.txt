@@ -1,5 +1,5 @@
 === 1/4  Controllo dei pacchetti (autotest dallo script) ===
-Diagrammi H-R 1.8 – autotest (2026-11-27 10:05)  © 2026 Edoardo Battistel
+Diagrammi H-R 1.9 – autotest (2026-11-28 12:47)  © 2026 Edoardo Battistel
 Python 3.14.4, numpy 2.3.5
 [ok] matplotlib  
 [ok] scikit-learn (HDBSCAN)  
@@ -10,28 +10,30 @@ Python 3.14.4, numpy 2.3.5
 [ok] icona  
 [ok] lettura isocrone formato MIST  1.0 s
 [ok] caricamento delle isocrone MIST vere  0.3 s, 15 metallicità
-[ok] membri (HDBSCAN + EM)  completezza 0.999, contaminazione 0.000, 2.0 s
-[ok] membri (solo EM)  completezza 0.999, contaminazione 0.000, 1.6 s
+[ok] membri (HDBSCAN + EM)  completezza 0.999, contaminazione 0.000, 2.1 s
+[ok] membri (solo EM)  completezza 0.999, contaminazione 0.000, 1.7 s
 [ok] distanza dalla parallasse  m−M 9.006
-[ok] adattamento isocrone  log età 9.50±0.10 (9,50), m−M 9.01 (9,00), A_V 0.30 (0,30), 26.5 s
+[ok] adattamento isocrone  log età 9.50±0.10 (9,50), m−M 9.01 (9,00), A_V 0.30 (0,30), 25.5 s
 [ok] dimensione testo (grafici al 100 % e al 200 %; PNG sempre al 100 %)  
 [ok] testi it  
 [ok] testi en  
-[ok] file dei risultati (CSV, JSON, PDF, PNG)  autotest_members.csv 87 kB, autotest_results.json 2 kB, autotest_sheet.pdf 189 kB, autotest_hr.png 299 kB, en.pdf 189 kB
+[ok] file dei risultati (CSV, JSON, PDF, PNG)  autotest_members.csv 87 kB, autotest_results.json 2 kB, autotest_sheet.pdf 198 kB, autotest_hr.png 298 kB, en.pdf 198 kB
 [ok] filtro dei colori contaminati  [True, False, True]
 [ok] tetto all'età (14 miliardi di anni)  
 [ok] lettura tabelle VizieR  
+[ok] isocrone α dei globulari (MIST v2.5, nel programma)  200 isocrone, [Fe/H] -2.50…-0.50
+[ok] estinzione dipendente dal colore  E(BP−RP)/A_V stella calda 0.527, arancione 0.449
 [ok] griglia MIST vera già pronta (facoltativo)  sì
 AUTOTEST RIUSCITO
 === 2/4  Creazione dell'eseguibile (qualche minuto) ===
-227 INFO: PyInstaller: 6.22.3, contrib hooks: 2026.9
-229 INFO: Python: 3.14.4
-235 INFO: Platform: Linux-7.0.0-44-generic-x86_64-with-glibc2.43
-235 INFO: Python environment: /home/edo/Claude/Astropy/venv_compila
-236 INFO: wrote /home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.8/DiagrammiHR.spec
-238 INFO: Removing temporary files and cleaning cache in /home/edo/.cache/pyinstaller
-4716 INFO: Module search paths (PYTHONPATH):
-['/home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.8',
+119 INFO: PyInstaller: 6.22.3, contrib hooks: 2026.9
+119 INFO: Python: 3.14.4
+123 INFO: Platform: Linux-7.0.0-44-generic-x86_64-with-glibc2.43
+123 INFO: Python environment: /home/edo/Claude/Astropy/venv_compila
+123 INFO: wrote /home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.9/DiagrammiHR.spec
+124 INFO: Removing temporary files and cleaning cache in /home/edo/.cache/pyinstaller
+4460 INFO: Module search paths (PYTHONPATH):
+['/home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.9',
  '/usr/lib/python314.zip',
  '/usr/lib/python3.14',
  '/usr/lib/python3.14/lib-dynload',
@@ -39,238 +41,238 @@ AUTOTEST RIUSCITO
  '/usr/local/lib/python3.14/dist-packages',
  '/usr/lib/python3/dist-packages',
  '/usr/lib/python3.14/dist-packages',
- '/home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.8']
-5138 INFO: Appending 'datas' from .spec
-5138 INFO: checking Analysis
-5138 INFO: Building Analysis because Analysis-00.toc is non existent
-5138 INFO: Looking for Python shared library...
-5162 WARNING: Unrecognised line of output 'Cache generata da: ldconfig (Ubuntu GLIBC 2.43-2ubuntu2.7) stable release version 2.43' from ldconfig
-5162 INFO: Using Python shared library: /usr/lib/x86_64-linux-gnu/libpython3.14.so.1.0
-5162 INFO: Running Analysis Analysis-00.toc
-5162 INFO: Target bytecode optimization level: 0
-5162 INFO: Initializing module dependency graph...
-5163 INFO: Initializing module graph hook caches...
-5176 INFO: Analyzing modules for base_library.zip ...
-7074 INFO: Processing standard module hook 'hook-encodings.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-7733 INFO: Processing standard module hook 'hook-pickle.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-8170 INFO: Processing standard module hook 'hook-math.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-8376 INFO: Processing standard module hook 'hook-difflib.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-8399 INFO: Processing standard module hook 'hook-heapq.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-13144 INFO: Caching module dependency graph...
-13210 INFO: Analyzing /home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.8/diagrammi_hr.py
-13400 INFO: Processing standard module hook 'hook-numpy.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-14761 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-14954 INFO: Processing standard module hook 'hook-xml.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-15460 INFO: Processing standard module hook 'hook-sysconfig.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-15473 INFO: Processing standard module hook 'hook-_ctypes.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-17060 INFO: Processing standard module hook 'hook-platform.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-17980 INFO: Processing standard module hook 'hook-webbrowser.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-18074 INFO: Processing standard module hook 'hook-psutil.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-19504 INFO: Processing pre-safe-import-module hook 'hook-typing_extensions.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
-19507 INFO: SetuptoolsInfo: initializing cached setuptools info...
-26294 INFO: Processing standard module hook 'hook-scipy.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-26968 INFO: Processing standard module hook 'hook-pytest.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-27514 INFO: Processing standard module hook 'hook-pygments.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-28499 INFO: Processing standard module hook 'hook-chardet.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-29888 INFO: Processing standard module hook 'hook-py.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-30354 INFO: Processing pre-safe-import-module hook 'hook-packaging.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
-30673 INFO: Processing pre-safe-import-module hook 'hook-tomli.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
-30677 INFO: Setuptools: 'tomli' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.tomli'!
-30690 INFO: Processing standard module hook 'hook-setuptools.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-30720 INFO: Processing pre-safe-import-module hook 'hook-distutils.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
-30776 INFO: Processing pre-safe-import-module hook 'hook-jaraco.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
-30776 INFO: Setuptools: 'jaraco' appears to be a partial setuptools-vendored copy - extending search paths to ['/usr/lib/python3/dist-packages/jaraco', '/usr/lib/python3/dist-packages/setuptools/_vendor/jaraco']!
-30777 INFO: Processing pre-safe-import-module hook 'hook-jaraco.functools.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
-30798 INFO: Processing pre-safe-import-module hook 'hook-more_itertools.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
-31450 INFO: Processing pre-safe-import-module hook 'hook-jaraco.text.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
-31469 INFO: Processing standard module hook 'hook-jaraco.text.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-31641 INFO: Processing pre-safe-import-module hook 'hook-importlib_resources.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
-31645 INFO: Processing pre-safe-import-module hook 'hook-jaraco.context.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
-31661 INFO: Processing pre-safe-import-module hook 'hook-backports.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
-31661 INFO: Setuptools: 'backports' appears to be a full setuptools-vendored copy - creating alias to 'setuptools._vendor.backports'!
-32015 INFO: Processing pre-safe-import-module hook 'hook-importlib_metadata.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
-32020 INFO: Setuptools: 'importlib_metadata' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.importlib_metadata'!
-32064 INFO: Processing standard module hook 'hook-setuptools._vendor.importlib_metadata.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-32066 INFO: Processing pre-safe-import-module hook 'hook-zipp.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
-33405 INFO: Processing standard module hook 'hook-pkg_resources.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-33658 INFO: Processing pre-safe-import-module hook 'hook-platformdirs.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
-33684 INFO: Processing standard module hook 'hook-platformdirs.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-34044 INFO: Processing pre-safe-import-module hook 'hook-wheel.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
-34045 INFO: Setuptools: 'wheel' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.wheel'!
-36156 INFO: Processing standard module hook 'hook-scipy.spatial._ckdtree.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-36276 INFO: Processing standard module hook 'hook-matplotlib.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-36967 INFO: Processing pre-safe-import-module hook 'hook-gi.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
-37111 INFO: Processing standard module hook 'hook-gi.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-37302 INFO: Processing pre-safe-import-module hook 'hook-gi.overrides.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
-37529 INFO: Processing pre-safe-import-module hook 'hook-gi.repository.GLib.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
-37529 INFO: Processing standard module hook 'hook-gi.repository.GLib.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-37966 INFO: Processing standard module hook 'hook-matplotlib.backend_bases.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-38201 INFO: Processing standard module hook 'hook-PIL.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-38386 INFO: Processing standard module hook 'hook-PIL.Image.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-38818 INFO: Processing standard module hook 'hook-xml.etree.cElementTree.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-39150 INFO: Processing standard module hook 'hook-PIL.ImageFilter.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-40630 INFO: Processing standard module hook 'hook-jinja2.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-41625 INFO: Processing standard module hook 'hook-matplotlib.backends.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-41803 INFO: Processing standard module hook 'hook-matplotlib.pyplot.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-42511 INFO: Processing standard module hook 'hook-matplotlib.figure.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-43620 INFO: Processing standard module hook 'hook-dateutil.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-45844 INFO: Processing standard module hook 'hook-certifi.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-45859 INFO: Processing standard module hook 'hook-scipy.linalg.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-46776 INFO: Processing standard module hook 'hook-scipy.special._ufuncs.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-52413 INFO: Processing standard module hook 'hook-scipy.stats._stats.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-53444 INFO: Processing standard module hook 'hook-scipy.sparse.csgraph.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-55206 INFO: Processing standard module hook 'hook-scipy.special._ellip_harm_2.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-55624 INFO: Processing standard module hook 'hook-scipy.spatial.transform.rotation.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-56534 INFO: Processing standard module hook 'hook-sklearn.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-56869 INFO: Processing standard module hook 'hook-sklearn.utils.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-57539 INFO: Processing standard module hook 'hook-lz4.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-57967 INFO: Processing standard module hook 'hook-sklearn.externals.array_api_compat.numpy.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-58056 INFO: Processing standard module hook 'hook-sklearn.externals.array_api_compat.cupy.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-58077 INFO: Processing standard module hook 'hook-sklearn.externals.array_api_compat.torch.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-58141 INFO: Processing standard module hook 'hook-sklearn.externals.array_api_compat.dask.array.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-58470 INFO: Processing standard module hook 'hook-sklearn.metrics.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-60574 INFO: Processing standard module hook 'hook-sklearn.metrics.cluster.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-60915 INFO: Processing standard module hook 'hook-sklearn.cluster.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-61031 INFO: Processing standard module hook 'hook-sklearn.metrics.pairwise.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-61513 INFO: Processing standard module hook 'hook-sklearn.neighbors.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-61708 INFO: Processing standard module hook 'hook-sklearn.linear_model.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-65865 INFO: Processing standard module hook 'hook-lxml.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-66131 INFO: Processing standard module hook 'hook-lxml.etree.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-69392 INFO: Processing pre-find-module-path hook 'hook-tkinter.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_find_module_path'
-69395 INFO: TclTkInfo: initializing cached Tcl/Tk info...
-69798 INFO: Processing standard module hook 'hook-_tkinter.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-70047 INFO: Analyzing hidden import 'sklearn.cluster._hdbscan.tests'
-70047 INFO: Analyzing hidden import 'sklearn.cluster._hdbscan.tests.test_reachibility'
-70054 INFO: Analyzing hidden import 'sklearn.cluster.tests'
-70054 INFO: Analyzing hidden import 'sklearn.cluster.tests.common'
-70062 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_affinity_propagation'
-70259 INFO: Processing standard module hook 'hook-scipy.io.matlab.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-71148 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_bicluster'
-71166 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_birch'
-71182 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_bisect_k_means'
-71192 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_dbscan'
-71221 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_feature_agglomeration'
-71226 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_hdbscan'
-71259 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_hierarchical'
-71344 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_k_means'
-71418 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_mean_shift'
-71433 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_optics'
-71483 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_spectral'
-71504 INFO: Analyzing hidden import 'sklearn.utils._cython_blas'
-71504 INFO: Analyzing hidden import 'sklearn.utils._estimator_html_repr'
-71506 INFO: Analyzing hidden import 'sklearn.utils._heap'
-71506 INFO: Analyzing hidden import 'sklearn.utils._mocking'
-71521 INFO: Analyzing hidden import 'sklearn.utils._repr_html.tests'
-71522 INFO: Analyzing hidden import 'sklearn.utils._repr_html.tests.test_estimator'
-71911 INFO: Processing standard module hook 'hook-sklearn.tree.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-72741 INFO: Analyzing hidden import 'sklearn.utils._repr_html.tests.test_params'
-72750 INFO: Analyzing hidden import 'sklearn.utils._sorting'
-72750 INFO: Analyzing hidden import 'sklearn.utils._test_common'
-72751 INFO: Analyzing hidden import 'sklearn.utils._test_common.instance_generator'
-73063 INFO: Analyzing hidden import 'sklearn.utils._typedefs'
-73064 INFO: Analyzing hidden import 'sklearn.utils._vector_sentinel'
-73064 INFO: Analyzing hidden import 'sklearn.utils._weight_vector'
-73064 INFO: Analyzing hidden import 'sklearn.utils.estimator_checks'
-73329 INFO: Analyzing hidden import 'sklearn.utils.tests'
-73329 INFO: Analyzing hidden import 'sklearn.utils.tests.test_arpack'
-73335 INFO: Analyzing hidden import 'sklearn.utils.tests.test_array_api'
-73373 INFO: Analyzing hidden import 'sklearn.utils.tests.test_arrayfuncs'
-73377 INFO: Analyzing hidden import 'sklearn.utils.tests.test_bunch'
-73380 INFO: Analyzing hidden import 'sklearn.utils.tests.test_chunking'
-73387 INFO: Analyzing hidden import 'sklearn.utils.tests.test_class_weight'
-73407 INFO: Analyzing hidden import 'sklearn.utils.tests.test_cython_blas'
-73423 INFO: Analyzing hidden import 'sklearn.utils.tests.test_deprecation'
-73433 INFO: Analyzing hidden import 'sklearn.utils.tests.test_encode'
-73452 INFO: Analyzing hidden import 'sklearn.utils.tests.test_estimator_checks'
-73561 INFO: Analyzing hidden import 'sklearn.utils.tests.test_estimator_html_repr'
-73566 INFO: Analyzing hidden import 'sklearn.utils.tests.test_extmath'
-73632 INFO: Analyzing hidden import 'sklearn.utils.tests.test_fast_dict'
-73638 INFO: Analyzing hidden import 'sklearn.utils.tests.test_fixes'
-73645 INFO: Analyzing hidden import 'sklearn.utils.tests.test_graph'
-73652 INFO: Analyzing hidden import 'sklearn.utils.tests.test_indexing'
-73699 INFO: Analyzing hidden import 'sklearn.utils.tests.test_mask'
-73705 INFO: Analyzing hidden import 'sklearn.utils.tests.test_metaestimators'
-73709 INFO: Analyzing hidden import 'sklearn.utils.tests.test_missing'
-73711 INFO: Analyzing hidden import 'sklearn.utils.tests.test_mocking'
-73728 INFO: Analyzing hidden import 'sklearn.utils.tests.test_multiclass'
-73774 INFO: Analyzing hidden import 'sklearn.utils.tests.test_murmurhash'
-73784 INFO: Analyzing hidden import 'sklearn.utils.tests.test_optimize'
-73803 INFO: Analyzing hidden import 'sklearn.utils.tests.test_parallel'
-73819 INFO: Analyzing hidden import 'sklearn.utils.tests.test_param_validation'
-73862 INFO: Analyzing hidden import 'sklearn.utils.tests.test_plotting'
-73891 INFO: Analyzing hidden import 'sklearn.utils.tests.test_pprint'
-73921 INFO: Analyzing hidden import 'sklearn.utils.tests.test_random'
-73937 INFO: Analyzing hidden import 'sklearn.utils.tests.test_response'
-73958 INFO: Analyzing hidden import 'sklearn.utils.tests.test_seq_dataset'
-73972 INFO: Analyzing hidden import 'sklearn.utils.tests.test_set_output'
-74007 INFO: Analyzing hidden import 'sklearn.utils.tests.test_shortest_path'
-74012 INFO: Analyzing hidden import 'sklearn.utils.tests.test_show_versions'
-74016 INFO: Analyzing hidden import 'sklearn.utils.tests.test_sparsefuncs'
-74092 INFO: Analyzing hidden import 'sklearn.utils.tests.test_stats'
-74116 INFO: Analyzing hidden import 'sklearn.utils.tests.test_tags'
-74130 INFO: Analyzing hidden import 'sklearn.utils.tests.test_testing'
-74183 INFO: Analyzing hidden import 'sklearn.utils.tests.test_typedefs'
-74186 INFO: Analyzing hidden import 'sklearn.utils.tests.test_unique'
-74190 INFO: Analyzing hidden import 'sklearn.utils.tests.test_user_interface'
-74199 INFO: Analyzing hidden import 'sklearn.utils.tests.test_validation'
-74517 INFO: Analyzing hidden import 'sklearn.utils.tests.test_weight_vector'
-74519 INFO: Processing module hooks (post-graph stage)...
-76212 INFO: Processing standard module hook 'hook-xml.dom.domreg.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-77162 INFO: Processing standard module hook 'hook-lxml.isoschematron.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-77191 WARNING: Hidden import "scipy.special._cdflib" not found!
-78177 INFO: Processing standard module hook 'hook-gi.repository.GLib.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-80049 INFO: Processing pre-safe-import-module hook 'hook-gi.repository.GLibUnix.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
-80305 WARNING: Hidden import "gi._option" not found!
-80316 INFO: Processing standard module hook 'hook-matplotlib.backends.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-80317 INFO: Matplotlib backend selection method: automatic discovery of used backends
-80402 INFO: Discovered Matplotlib backend(s) via `matplotlib.use()` call in module '/home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.8/diagrammi_hr.py': ['TkAgg', 'TkAgg']
-80402 INFO: The following Matplotlib backends were discovered by scanning for `matplotlib.use()` calls: ['TkAgg']. If your backend of choice is not in this list, either add a `matplotlib.use()` call to your code, or configure the backend collection via hook options (see: https://pyinstaller.org/en/stable/hooks-config.html#matplotlib-hooks).
-80823 INFO: Selected matplotlib backends: ['TkAgg']
-80823 INFO: Extra dists for selected matplotlib backends: []
-85826 INFO: Processing standard module hook 'hook-PIL.SpiderImagePlugin.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-85920 INFO: Processing standard module hook 'hook-_tkinter.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-85930 INFO: Processing standard module hook 'hook-gi.repository.GLibUnix.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-86493 INFO: Processing standard module hook 'hook-lxml.objectify.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
-86565 INFO: Performing binary vs. data reclassification (942 entries)
-87124 INFO: Looking for ctypes DLLs
-87419 WARNING: Library shell32 required via ctypes not found
-87493 WARNING: Library ole32 required via ctypes not found
-87576 WARNING: Library user32 required via ctypes not found
-87877 INFO: Analyzing run-time hooks ...
-87889 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
-87896 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
-87900 INFO: Including run-time hook 'pyi_rth_setuptools.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
-87901 INFO: Including run-time hook 'pyi_rth_pkgres.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
-87910 INFO: Including run-time hook 'pyi_rth_glib.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
-87912 INFO: Including run-time hook 'pyi_rth_gi.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
-87913 INFO: Including run-time hook 'pyi_rth_inspect.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
-87917 INFO: Including run-time hook 'pyi_rth_mplconfig.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
-87919 INFO: Processing pre-find-module-path hook 'hook-_pyi_rth_utils.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_find_module_path'
-87920 INFO: Processing standard module hook 'hook-_pyi_rth_utils.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
-87924 INFO: Including run-time hook 'pyi_rth__tkinter.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
-87978 INFO: Compiling collected GLib schema files in '/home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.8/build/DiagrammiHR/_pyi_gschema_compilation'...
-88048 INFO: Creating base_library.zip...
-88082 INFO: Looking for dynamic libraries
-93408 INFO: Warnings written to /home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.8/build/DiagrammiHR/warn-DiagrammiHR.txt
-93572 INFO: Graph cross-reference written to /home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.8/build/DiagrammiHR/xref-DiagrammiHR.html
-93648 INFO: checking PYZ
-93648 INFO: Building PYZ because PYZ-00.toc is non existent
-93648 INFO: Building PYZ (ZlibArchive) /home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.8/build/DiagrammiHR/PYZ-00.pyz
-96793 INFO: Building PYZ (ZlibArchive) /home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.8/build/DiagrammiHR/PYZ-00.pyz completed successfully.
-96859 INFO: checking PKG
-96859 INFO: Building PKG because PKG-00.toc is non existent
-96859 INFO: Building PKG (CArchive) DiagrammiHR.pkg
-124645 INFO: Building PKG (CArchive) DiagrammiHR.pkg completed successfully.
-124669 INFO: Bootloader /home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/bootloader/Linux-64bit-intel/run
-124669 INFO: checking EXE
-124669 INFO: Building EXE because EXE-00.toc is non existent
-124669 INFO: Building EXE from EXE-00.toc
-124669 INFO: Copying bootloader EXE to /home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.8/dist/DiagrammiHR
-124670 INFO: Appending PKG archive to custom ELF section in EXE
-124887 INFO: Building EXE from EXE-00.toc completed successfully.
-124909 INFO: Build complete! The results are available in: /home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.8/dist
+ '/home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.9']
+4821 INFO: Appending 'datas' from .spec
+4821 INFO: checking Analysis
+4821 INFO: Building Analysis because Analysis-00.toc is non existent
+4822 INFO: Looking for Python shared library...
+4834 WARNING: Unrecognised line of output 'Cache generata da: ldconfig (Ubuntu GLIBC 2.43-2ubuntu2.7) stable release version 2.43' from ldconfig
+4834 INFO: Using Python shared library: /usr/lib/x86_64-linux-gnu/libpython3.14.so.1.0
+4834 INFO: Running Analysis Analysis-00.toc
+4834 INFO: Target bytecode optimization level: 0
+4834 INFO: Initializing module dependency graph...
+4839 INFO: Initializing module graph hook caches...
+4855 INFO: Analyzing modules for base_library.zip ...
+6780 INFO: Processing standard module hook 'hook-encodings.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+7212 INFO: Processing standard module hook 'hook-pickle.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+7979 INFO: Processing standard module hook 'hook-math.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+8269 INFO: Processing standard module hook 'hook-difflib.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+8290 INFO: Processing standard module hook 'hook-heapq.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+12095 INFO: Caching module dependency graph...
+12164 INFO: Analyzing /home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.9/diagrammi_hr.py
+12318 INFO: Processing standard module hook 'hook-numpy.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+13465 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+13617 INFO: Processing standard module hook 'hook-xml.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+14124 INFO: Processing standard module hook 'hook-sysconfig.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+14131 INFO: Processing standard module hook 'hook-_ctypes.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+15614 INFO: Processing standard module hook 'hook-platform.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+16561 INFO: Processing standard module hook 'hook-webbrowser.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+16646 INFO: Processing standard module hook 'hook-psutil.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+18041 INFO: Processing pre-safe-import-module hook 'hook-typing_extensions.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+18042 INFO: SetuptoolsInfo: initializing cached setuptools info...
+24515 INFO: Processing standard module hook 'hook-scipy.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+25045 INFO: Processing standard module hook 'hook-pytest.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+25419 INFO: Processing standard module hook 'hook-pygments.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+26377 INFO: Processing standard module hook 'hook-chardet.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+27787 INFO: Processing standard module hook 'hook-py.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+28156 INFO: Processing pre-safe-import-module hook 'hook-packaging.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+28447 INFO: Processing pre-safe-import-module hook 'hook-tomli.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+28447 INFO: Setuptools: 'tomli' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.tomli'!
+28459 INFO: Processing standard module hook 'hook-setuptools.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+28478 INFO: Processing pre-safe-import-module hook 'hook-distutils.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+28525 INFO: Processing pre-safe-import-module hook 'hook-jaraco.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+28525 INFO: Setuptools: 'jaraco' appears to be a partial setuptools-vendored copy - extending search paths to ['/usr/lib/python3/dist-packages/jaraco', '/usr/lib/python3/dist-packages/setuptools/_vendor/jaraco']!
+28525 INFO: Processing pre-safe-import-module hook 'hook-jaraco.functools.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+28540 INFO: Processing pre-safe-import-module hook 'hook-more_itertools.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+29133 INFO: Processing pre-safe-import-module hook 'hook-jaraco.text.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+29149 INFO: Processing standard module hook 'hook-jaraco.text.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+29294 INFO: Processing pre-safe-import-module hook 'hook-importlib_resources.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+29295 INFO: Processing pre-safe-import-module hook 'hook-jaraco.context.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+29310 INFO: Processing pre-safe-import-module hook 'hook-backports.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+29310 INFO: Setuptools: 'backports' appears to be a full setuptools-vendored copy - creating alias to 'setuptools._vendor.backports'!
+29607 INFO: Processing pre-safe-import-module hook 'hook-importlib_metadata.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+29607 INFO: Setuptools: 'importlib_metadata' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.importlib_metadata'!
+29653 INFO: Processing standard module hook 'hook-setuptools._vendor.importlib_metadata.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+29654 INFO: Processing pre-safe-import-module hook 'hook-zipp.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+30768 INFO: Processing standard module hook 'hook-pkg_resources.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+31027 INFO: Processing pre-safe-import-module hook 'hook-platformdirs.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+31071 INFO: Processing standard module hook 'hook-platformdirs.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+31404 INFO: Processing pre-safe-import-module hook 'hook-wheel.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+31404 INFO: Setuptools: 'wheel' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.wheel'!
+33349 INFO: Processing standard module hook 'hook-scipy.spatial._ckdtree.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+33469 INFO: Processing standard module hook 'hook-matplotlib.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+33929 INFO: Processing pre-safe-import-module hook 'hook-gi.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+34057 INFO: Processing standard module hook 'hook-gi.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+34203 INFO: Processing pre-safe-import-module hook 'hook-gi.overrides.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+34358 INFO: Processing pre-safe-import-module hook 'hook-gi.repository.GLib.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+34359 INFO: Processing standard module hook 'hook-gi.repository.GLib.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+34752 INFO: Processing standard module hook 'hook-matplotlib.backend_bases.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+34940 INFO: Processing standard module hook 'hook-PIL.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+35111 INFO: Processing standard module hook 'hook-PIL.Image.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+35488 INFO: Processing standard module hook 'hook-xml.etree.cElementTree.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+35775 INFO: Processing standard module hook 'hook-PIL.ImageFilter.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+37034 INFO: Processing standard module hook 'hook-jinja2.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+38027 INFO: Processing standard module hook 'hook-matplotlib.backends.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+38183 INFO: Processing standard module hook 'hook-matplotlib.pyplot.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+38873 INFO: Processing standard module hook 'hook-matplotlib.figure.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+39916 INFO: Processing standard module hook 'hook-dateutil.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+42224 INFO: Processing standard module hook 'hook-certifi.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+42238 INFO: Processing standard module hook 'hook-scipy.linalg.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+42977 INFO: Processing standard module hook 'hook-scipy.special._ufuncs.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+47989 INFO: Processing standard module hook 'hook-scipy.stats._stats.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+48792 INFO: Processing standard module hook 'hook-scipy.sparse.csgraph.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+50215 INFO: Processing standard module hook 'hook-scipy.special._ellip_harm_2.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+50539 INFO: Processing standard module hook 'hook-scipy.spatial.transform.rotation.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+51276 INFO: Processing standard module hook 'hook-sklearn.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+51571 INFO: Processing standard module hook 'hook-sklearn.utils.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+52125 INFO: Processing standard module hook 'hook-lz4.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+52439 INFO: Processing standard module hook 'hook-sklearn.externals.array_api_compat.numpy.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+52534 INFO: Processing standard module hook 'hook-sklearn.externals.array_api_compat.cupy.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+52556 INFO: Processing standard module hook 'hook-sklearn.externals.array_api_compat.torch.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+52637 INFO: Processing standard module hook 'hook-sklearn.externals.array_api_compat.dask.array.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+52959 INFO: Processing standard module hook 'hook-sklearn.metrics.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+54978 INFO: Processing standard module hook 'hook-sklearn.metrics.cluster.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+55332 INFO: Processing standard module hook 'hook-sklearn.cluster.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+55434 INFO: Processing standard module hook 'hook-sklearn.metrics.pairwise.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+55879 INFO: Processing standard module hook 'hook-sklearn.neighbors.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+56053 INFO: Processing standard module hook 'hook-sklearn.linear_model.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+59874 INFO: Processing standard module hook 'hook-lxml.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+60166 INFO: Processing standard module hook 'hook-lxml.etree.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+63341 INFO: Processing pre-find-module-path hook 'hook-tkinter.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_find_module_path'
+63342 INFO: TclTkInfo: initializing cached Tcl/Tk info...
+63743 INFO: Processing standard module hook 'hook-_tkinter.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+63989 INFO: Analyzing hidden import 'sklearn.cluster._hdbscan.tests'
+63990 INFO: Analyzing hidden import 'sklearn.cluster._hdbscan.tests.test_reachibility'
+63994 INFO: Analyzing hidden import 'sklearn.cluster.tests'
+63995 INFO: Analyzing hidden import 'sklearn.cluster.tests.common'
+63997 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_affinity_propagation'
+64106 INFO: Processing standard module hook 'hook-scipy.io.matlab.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+64877 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_bicluster'
+64894 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_birch'
+64908 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_bisect_k_means'
+64917 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_dbscan'
+64942 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_feature_agglomeration'
+64946 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_hdbscan'
+64977 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_hierarchical'
+65053 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_k_means'
+65121 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_mean_shift'
+65134 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_optics'
+65176 INFO: Analyzing hidden import 'sklearn.cluster.tests.test_spectral'
+65194 INFO: Analyzing hidden import 'sklearn.utils._cython_blas'
+65195 INFO: Analyzing hidden import 'sklearn.utils._estimator_html_repr'
+65196 INFO: Analyzing hidden import 'sklearn.utils._heap'
+65196 INFO: Analyzing hidden import 'sklearn.utils._mocking'
+65209 INFO: Analyzing hidden import 'sklearn.utils._repr_html.tests'
+65209 INFO: Analyzing hidden import 'sklearn.utils._repr_html.tests.test_estimator'
+65545 INFO: Processing standard module hook 'hook-sklearn.tree.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+66245 INFO: Analyzing hidden import 'sklearn.utils._repr_html.tests.test_params'
+66250 INFO: Analyzing hidden import 'sklearn.utils._sorting'
+66251 INFO: Analyzing hidden import 'sklearn.utils._test_common'
+66251 INFO: Analyzing hidden import 'sklearn.utils._test_common.instance_generator'
+66533 INFO: Analyzing hidden import 'sklearn.utils._typedefs'
+66533 INFO: Analyzing hidden import 'sklearn.utils._vector_sentinel'
+66534 INFO: Analyzing hidden import 'sklearn.utils._weight_vector'
+66534 INFO: Analyzing hidden import 'sklearn.utils.estimator_checks'
+66785 INFO: Analyzing hidden import 'sklearn.utils.tests'
+66785 INFO: Analyzing hidden import 'sklearn.utils.tests.test_arpack'
+66787 INFO: Analyzing hidden import 'sklearn.utils.tests.test_array_api'
+66822 INFO: Analyzing hidden import 'sklearn.utils.tests.test_arrayfuncs'
+66824 INFO: Analyzing hidden import 'sklearn.utils.tests.test_bunch'
+66827 INFO: Analyzing hidden import 'sklearn.utils.tests.test_chunking'
+66832 INFO: Analyzing hidden import 'sklearn.utils.tests.test_class_weight'
+66851 INFO: Analyzing hidden import 'sklearn.utils.tests.test_cython_blas'
+66865 INFO: Analyzing hidden import 'sklearn.utils.tests.test_deprecation'
+66872 INFO: Analyzing hidden import 'sklearn.utils.tests.test_encode'
+66889 INFO: Analyzing hidden import 'sklearn.utils.tests.test_estimator_checks'
+66984 INFO: Analyzing hidden import 'sklearn.utils.tests.test_estimator_html_repr'
+66986 INFO: Analyzing hidden import 'sklearn.utils.tests.test_extmath'
+67047 INFO: Analyzing hidden import 'sklearn.utils.tests.test_fast_dict'
+67050 INFO: Analyzing hidden import 'sklearn.utils.tests.test_fixes'
+67056 INFO: Analyzing hidden import 'sklearn.utils.tests.test_graph'
+67062 INFO: Analyzing hidden import 'sklearn.utils.tests.test_indexing'
+67105 INFO: Analyzing hidden import 'sklearn.utils.tests.test_mask'
+67107 INFO: Analyzing hidden import 'sklearn.utils.tests.test_metaestimators'
+67110 INFO: Analyzing hidden import 'sklearn.utils.tests.test_missing'
+67112 INFO: Analyzing hidden import 'sklearn.utils.tests.test_mocking'
+67125 INFO: Analyzing hidden import 'sklearn.utils.tests.test_multiclass'
+67165 INFO: Analyzing hidden import 'sklearn.utils.tests.test_murmurhash'
+67172 INFO: Analyzing hidden import 'sklearn.utils.tests.test_optimize'
+67186 INFO: Analyzing hidden import 'sklearn.utils.tests.test_parallel'
+67199 INFO: Analyzing hidden import 'sklearn.utils.tests.test_param_validation'
+67242 INFO: Analyzing hidden import 'sklearn.utils.tests.test_plotting'
+67272 INFO: Analyzing hidden import 'sklearn.utils.tests.test_pprint'
+67298 INFO: Analyzing hidden import 'sklearn.utils.tests.test_random'
+67316 INFO: Analyzing hidden import 'sklearn.utils.tests.test_response'
+67339 INFO: Analyzing hidden import 'sklearn.utils.tests.test_seq_dataset'
+67356 INFO: Analyzing hidden import 'sklearn.utils.tests.test_set_output'
+67389 INFO: Analyzing hidden import 'sklearn.utils.tests.test_shortest_path'
+67393 INFO: Analyzing hidden import 'sklearn.utils.tests.test_show_versions'
+67396 INFO: Analyzing hidden import 'sklearn.utils.tests.test_sparsefuncs'
+67469 INFO: Analyzing hidden import 'sklearn.utils.tests.test_stats'
+67488 INFO: Analyzing hidden import 'sklearn.utils.tests.test_tags'
+67498 INFO: Analyzing hidden import 'sklearn.utils.tests.test_testing'
+67563 INFO: Analyzing hidden import 'sklearn.utils.tests.test_typedefs'
+67565 INFO: Analyzing hidden import 'sklearn.utils.tests.test_unique'
+67569 INFO: Analyzing hidden import 'sklearn.utils.tests.test_user_interface'
+67573 INFO: Analyzing hidden import 'sklearn.utils.tests.test_validation'
+67836 INFO: Analyzing hidden import 'sklearn.utils.tests.test_weight_vector'
+67858 INFO: Processing module hooks (post-graph stage)...
+69548 INFO: Processing standard module hook 'hook-xml.dom.domreg.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+70320 INFO: Processing standard module hook 'hook-lxml.isoschematron.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+70346 WARNING: Hidden import "scipy.special._cdflib" not found!
+71252 INFO: Processing standard module hook 'hook-gi.repository.GLib.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+72781 INFO: Processing pre-safe-import-module hook 'hook-gi.repository.GLibUnix.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+73075 WARNING: Hidden import "gi._option" not found!
+73083 INFO: Processing standard module hook 'hook-matplotlib.backends.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+73084 INFO: Matplotlib backend selection method: automatic discovery of used backends
+73164 INFO: Discovered Matplotlib backend(s) via `matplotlib.use()` call in module '/home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.9/diagrammi_hr.py': ['TkAgg', 'TkAgg']
+73164 INFO: The following Matplotlib backends were discovered by scanning for `matplotlib.use()` calls: ['TkAgg']. If your backend of choice is not in this list, either add a `matplotlib.use()` call to your code, or configure the backend collection via hook options (see: https://pyinstaller.org/en/stable/hooks-config.html#matplotlib-hooks).
+73843 INFO: Selected matplotlib backends: ['TkAgg']
+73843 INFO: Extra dists for selected matplotlib backends: []
+78347 INFO: Processing standard module hook 'hook-PIL.SpiderImagePlugin.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+78433 INFO: Processing standard module hook 'hook-_tkinter.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+78443 INFO: Processing standard module hook 'hook-gi.repository.GLibUnix.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+79052 INFO: Processing standard module hook 'hook-lxml.objectify.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+79122 INFO: Performing binary vs. data reclassification (943 entries)
+79163 INFO: Looking for ctypes DLLs
+79338 WARNING: Library shell32 required via ctypes not found
+79374 WARNING: Library ole32 required via ctypes not found
+79487 WARNING: Library user32 required via ctypes not found
+79795 INFO: Analyzing run-time hooks ...
+79810 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
+79814 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
+79818 INFO: Including run-time hook 'pyi_rth_setuptools.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
+79820 INFO: Including run-time hook 'pyi_rth_pkgres.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
+79829 INFO: Including run-time hook 'pyi_rth_glib.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
+79831 INFO: Including run-time hook 'pyi_rth_gi.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
+79832 INFO: Including run-time hook 'pyi_rth_inspect.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
+79836 INFO: Including run-time hook 'pyi_rth_mplconfig.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
+79838 INFO: Processing pre-find-module-path hook 'hook-_pyi_rth_utils.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/pre_find_module_path'
+79840 INFO: Processing standard module hook 'hook-_pyi_rth_utils.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks'
+79844 INFO: Including run-time hook 'pyi_rth__tkinter.py' from '/home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
+79899 INFO: Compiling collected GLib schema files in '/home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.9/build/DiagrammiHR/_pyi_gschema_compilation'...
+79976 INFO: Creating base_library.zip...
+80004 INFO: Looking for dynamic libraries
+85255 INFO: Warnings written to /home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.9/build/DiagrammiHR/warn-DiagrammiHR.txt
+85430 INFO: Graph cross-reference written to /home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.9/build/DiagrammiHR/xref-DiagrammiHR.html
+85537 INFO: checking PYZ
+85537 INFO: Building PYZ because PYZ-00.toc is non existent
+85537 INFO: Building PYZ (ZlibArchive) /home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.9/build/DiagrammiHR/PYZ-00.pyz
+88916 INFO: Building PYZ (ZlibArchive) /home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.9/build/DiagrammiHR/PYZ-00.pyz completed successfully.
+88984 INFO: checking PKG
+88984 INFO: Building PKG because PKG-00.toc is non existent
+88984 INFO: Building PKG (CArchive) DiagrammiHR.pkg
+116800 INFO: Building PKG (CArchive) DiagrammiHR.pkg completed successfully.
+116820 INFO: Bootloader /home/edo/Claude/Astropy/venv_compila/lib/python3.14/site-packages/PyInstaller/bootloader/Linux-64bit-intel/run
+116820 INFO: checking EXE
+116820 INFO: Building EXE because EXE-00.toc is non existent
+116820 INFO: Building EXE from EXE-00.toc
+116820 INFO: Copying bootloader EXE to /home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.9/dist/DiagrammiHR
+116821 INFO: Appending PKG archive to custom ELF section in EXE
+117029 INFO: Building EXE from EXE-00.toc completed successfully.
+117054 INFO: Build complete! The results are available in: /home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.9/dist
 === 3/4  Verifica dell'eseguibile (autotest) ===
-Diagrammi H-R 1.8 – autotest (2026-11-27 10:08)  © 2026 Edoardo Battistel
+Diagrammi H-R 1.9 – autotest (2026-11-28 12:50)  © 2026 Edoardo Battistel
 Python 3.14.4, numpy 2.3.5
 [ok] matplotlib  
 [ok] scikit-learn (HDBSCAN)  
@@ -279,23 +281,25 @@ Python 3.14.4, numpy 2.3.5
 [ok] Pillow per Tk (PIL._tkinter_finder)  
 [ok] finestra di prova con grafico e barra degli strumenti  
 [ok] icona  
-[ok] lettura isocrone formato MIST  1.3 s
+[ok] lettura isocrone formato MIST  1.2 s
 [ok] caricamento delle isocrone MIST vere  0.3 s, 15 metallicità
-[ok] membri (HDBSCAN + EM)  completezza 0.999, contaminazione 0.000, 2.3 s
-[ok] membri (solo EM)  completezza 0.999, contaminazione 0.000, 1.9 s
+[ok] membri (HDBSCAN + EM)  completezza 0.999, contaminazione 0.000, 2.1 s
+[ok] membri (solo EM)  completezza 0.999, contaminazione 0.000, 1.8 s
 [ok] distanza dalla parallasse  m−M 9.006
-[ok] adattamento isocrone  log età 9.50±0.10 (9,50), m−M 9.01 (9,00), A_V 0.30 (0,30), 27.3 s
+[ok] adattamento isocrone  log età 9.50±0.10 (9,50), m−M 9.01 (9,00), A_V 0.30 (0,30), 25.7 s
 [ok] dimensione testo (grafici al 100 % e al 200 %; PNG sempre al 100 %)  
 [ok] testi it  
 [ok] testi en  
-[ok] file dei risultati (CSV, JSON, PDF, PNG)  autotest_members.csv 87 kB, autotest_results.json 2 kB, autotest_sheet.pdf 189 kB, autotest_hr.png 299 kB, en.pdf 189 kB
+[ok] file dei risultati (CSV, JSON, PDF, PNG)  autotest_members.csv 87 kB, autotest_results.json 2 kB, autotest_sheet.pdf 198 kB, autotest_hr.png 298 kB, en.pdf 198 kB
 [ok] filtro dei colori contaminati  [True, False, True]
 [ok] tetto all'età (14 miliardi di anni)  
 [ok] lettura tabelle VizieR  
+[ok] isocrone α dei globulari (MIST v2.5, nel programma)  200 isocrone, [Fe/H] -2.50…-0.50
+[ok] estinzione dipendente dal colore  E(BP−RP)/A_V stella calda 0.527, arancione 0.449
 [ok] griglia MIST vera già pronta (facoltativo)  sì
 AUTOTEST RIUSCITO
 === Prova degli archivi in rete (diagnostica) ===
-[ok] Gaia IRSA: 14 stelle in 7.7 s
+[ok] Gaia IRSA: 14 stelle in 3.8 s
 [ERRORE] Gaia ESA: risposta inattesa: <!doctype html>
 [ok] letteratura CG20: {'nome': 'Melotte_22', 'log_eta': 7.89, 'av': 0.18, 'dm': 5.55, 'dist_pc': 128.0, 'plx': 7.346, 'pmra': 20.077, 'pmdec': -45.503}
 [ok] letteratura HR23: {'nome': 'Melotte_22', 'log_eta': 8.08497238, 'av': 0.1020945, 'dm': 5.59026957, 'dist_pc': 134.84134308, 'plx': 7.37826421, 'pmra': 19.9
@@ -305,12 +309,12 @@ AUTOTEST RIUSCITO
 [--] HR23 con {'-out': '*'}: 4465 caratteri
 [ok] MIST: HTTP 206, bytes 0-1023/159578480
 [--] isocrone MIST pronte: sì
-(dettagli in /home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.8/diagnostica.txt)
+(dettagli in /home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.9/diagnostica.txt)
 === 4/4  Installazione nella home e icona nel menu ===
 
 FATTO.
-  Eseguibile:  /home/edo/.local/bin/DiagrammiHR   (copia anche in /home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.8/dist/)
+  Eseguibile:  /home/edo/.local/bin/DiagrammiHR   (copia anche in /home/edo/Claude/Astropy/programma_diagrammi_hr/versione_1.9/dist/)
   Avvio:       'Diagrammi H-R' nel menu delle applicazioni o doppio clic sull'icona sulla Scrivania
                (la prima volta: tasto destro -> 'Consenti avvio').
-  Il titolo della finestra deve dire 'Diagrammi H-R 1.8'.
+  Il titolo della finestra deve dire 'Diagrammi H-R 1.9'.
   Controllo dell'icona nella barra: xwininfo -root -tree | grep -i diagrammi

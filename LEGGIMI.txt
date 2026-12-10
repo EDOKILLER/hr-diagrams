@@ -1,6 +1,21 @@
-DIAGRAMMI H-R – versione 1.8 (26 novembre 2026)
+DIAGRAMMI H-R – versione 1.9 (28 novembre 2026)
 © 2026 Edoardo Battistel
 =====================================================================
+
+Novità della 1.9
+----------------
+- Estinzione dipendente dal colore della stella (coefficienti Gaia di Babusiaux et al. 2018, gli
+  stessi usati per le età di Cantat-Gaudin). Prima un solo rapporto, giusto per le stelle
+  arancioni: per le stelle calde e blu degli ammassi giovani l'estinzione usciva gonfiata del 25 %.
+  Su 25 ammassi di prova la differenza mediana da Cantat-Gaudin è scesa da +0,48 a +0,01.
+- Globulari con isocrone MIST v2.5 arricchite in elementi α ([α/Fe] = +0,4, Dotter et al. 2026),
+  incluse nel programma (file MIST_v2.5_afe_p4_vvcrit0.4_gaia.npz, 4,6 MB). Con queste isocrone
+  non serve la correzione del colore. M 13 11,2 miliardi di anni, NGC 6397 12,6 (prima al limite).
+  M 92 resta al limite: la griglia ha [Fe/H] −2,0 e −2,5, non −2,3.
+- Vincolo debole sull'estinzione dei cataloghi (incertezza almeno 0,4) per gli ammassi aperti:
+  esclude soluzioni assurde «giovanissimo e senza polvere».
+- Corretto un tratto spurio delle isocrone dopo l'AGB (salto verso le nane bianche).
+- Nuove prove nell'autotest: isocrone α ed estinzione.
 
 Novità della 1.8
 ----------------

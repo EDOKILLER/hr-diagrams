@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Diagrammi H-R – motore di calcolo (versione 1.1)
+Diagrammi H-R – motore di calcolo (versione 1.2)
 © 2026 Edoardo Battistel
 
 Per un ammasso stellare:
@@ -50,7 +50,7 @@ try:
 except Exception:  # pragma: no cover
     HA_MPL = False
 
-VERSIONE = "1.1"
+VERSIONE = "1.2"
 FIRMA = "© 2026 Edoardo Battistel"
 UA = f"DiagrammiHR/{VERSIONE} (Python urllib)"
 

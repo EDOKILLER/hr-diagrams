@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Diagrammi H-R (versione 1.1) – finestra e comandi
+Diagrammi H-R (versione 1.2) – finestra e comandi
 © 2026 Edoardo Battistel
 
 Uso:
@@ -814,8 +814,35 @@ def autotest():
         if M.HA_MPL:
             from matplotlib.backends import backend_tkagg  # noqa: F401
             prova("matplotlib TkAgg", True)
+            import PIL._tkinter_finder  # noqa: F401  (serve alle icone della barra dei grafici)
+            prova("Pillow per Tk (PIL._tkinter_finder)", True)
     except Exception as e:
-        prova("tkinter", False, str(e))
+        prova("tkinter / Pillow per Tk", False, f"{type(e).__name__}: {e}")
+    # finestra vera per un istante: grafico + barra degli strumenti (come all'avvio)
+    if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"):
+        try:
+            import tkinter as tk
+            import matplotlib
+            matplotlib.use("TkAgg")
+            from matplotlib.figure import Figure
+            from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
+            r = tk.Tk(className="DiagrammiHR")
+            r.withdraw()
+            try:
+                r.iconphoto(True, tk.PhotoImage(file=risorsa("diagrammi_hr.png")))
+            except Exception:
+                pass
+            can = FigureCanvasTkAgg(Figure(figsize=(3, 2)), master=r)
+            bar = NavigationToolbar2Tk(can, r, pack_toolbar=False)
+            bar.update()
+            can.draw()
+            r.update()
+            r.destroy()
+            prova("finestra di prova con grafico e barra degli strumenti", True)
+        except Exception as e:
+            prova("finestra di prova con grafico e barra degli strumenti", False, f"{type(e).__name__}: {e}")
+    else:
+        prova("finestra di prova (saltata: nessuno schermo)", True)
     prova("icona", os.path.exists(risorsa("diagrammi_hr.png")))
     t0 = time.time()
     g = griglia_finta()

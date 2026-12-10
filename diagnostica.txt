@@ -1,6 +1,6 @@
-Diagrammi H-R 1.1 – diagnostica della rete (2026-11-10 12:58)
-[ok] Gaia IRSA: 14 stelle in 12.5 s
-[ok] Gaia ESA: 14 stelle in 70.2 s
+Diagrammi H-R 1.2 – diagnostica della rete (2026-11-10 13:09)
+[ok] Gaia IRSA: 14 stelle in 8.2 s
+[ok] Gaia ESA: 14 stelle in 8.8 s
 [ok] letteratura CG20: {'nome': 'Melotte_22', 'log_eta': 7.89, 'av': 0.18, 'dm': 5.55, 'dist_pc': 128.0, 'plx': 7.346, 'pmra': 20.077, 'pmdec': -45.503}
      colonne: _r=0.1360, Cluster=Melotte_22, RA_ICRS=056.601, DE_ICRS=+24.114, r50=1.274, nbstars07=952, pmRA*=20.077, pmDE=-45.503, plx=7.346, Flag=NN, AgeNN=7.89, AVNN=0.18, DMNN=5.55, DistPc=128, X=-114, Y=27, Z=-51, Rgc=8454, SimbadName=Cl Melotte 22, _RA.icrs=056.6009, _DE.icrs=+24.1142
 [ok] letteratura HR23: {'nome': 'Melotte_22', 'log_eta': 8.08497238, 'av': 0.1020945, 'dm': 5.59026957, 'dist_pc': 134.84134308, 'plx': 7.37826421, 'pmra': 19.95516294, 'pmdec': -45.45667271}

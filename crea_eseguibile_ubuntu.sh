@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Diagrammi H-R 1.1 – crea l'eseguibile per Ubuntu e lo installa (menu + Scrivania)
+# Diagrammi H-R 1.2 – crea l'eseguibile per Ubuntu e lo installa (menu + Scrivania)
 # © 2026 Edoardo Battistel
 #
-# Uso:  cd ~/Claude/Astropy/programma_diagrammi_hr/versione_1.1
+# Uso:  cd ~/Claude/Astropy/programma_diagrammi_hr/versione_1.2
 #       bash crea_eseguibile_ubuntu.sh
 # Usa il venv ~/Claude/Astropy/venv_compila (PyInstaller), che vede numpy, scipy,
 # matplotlib, scikit-learn e Pillow di sistema (python3-matplotlib, python3-sklearn).
@@ -30,6 +30,8 @@ echo "=== 2/4  Creazione dell'eseguibile (qualche minuto) ==="
     --hidden-import matplotlib.backends.backend_tkagg \
     --hidden-import matplotlib.backends.backend_pdf \
     --hidden-import motore_hr \
+    --hidden-import PIL._tkinter_finder \
+    --hidden-import PIL.ImageTk \
     --collect-submodules sklearn.cluster \
     --collect-submodules sklearn.utils \
     --exclude-module astropy --exclude-module IPython --exclude-module pandas \

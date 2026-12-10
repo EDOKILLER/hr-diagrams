@@ -1,6 +1,14 @@
-DIAGRAMMI H-R – versione 1.1 (10 novembre 2026)
+DIAGRAMMI H-R – versione 1.2 (10 novembre 2026)
 © 2026 Edoardo Battistel
 =====================================================================
+
+Novità della 1.2
+----------------
+- l'eseguibile della 1.1 non si apriva (mancava PIL._tkinter_finder, che serve alle icone della barra
+  sotto i grafici): lo script di compilazione ora lo include.
+- l'autotest apre per un istante una finestra vera con grafico e barra, così questo tipo di errore
+  ferma la compilazione invece di arrivare all'icona.
+- lettura più robusta dei valori di Hunt & Reffert 2023 (età, A_V, modulo di distanza).
 
 Novità della 1.1
 ----------------

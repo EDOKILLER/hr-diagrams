@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Diagrammi H-R – motore di calcolo (versione 1.3)
+Diagrammi H-R – motore di calcolo (versione 1.4)
 © 2026 Edoardo Battistel
 
 Per un ammasso stellare:
@@ -50,7 +50,7 @@ try:
 except Exception:  # pragma: no cover
     HA_MPL = False
 
-VERSIONE = "1.3"
+VERSIONE = "1.4"
 FIRMA = "© 2026 Edoardo Battistel"
 UA = f"DiagrammiHR/{VERSIONE} (Python urllib)"
 
@@ -82,7 +82,7 @@ CAT_HR23 = "J/A+A/673/A114/clusters"
 
 CAMPI_GAIA = ["source_id", "ra", "dec", "parallax", "parallax_error", "pmra", "pmdec",
               "pmra_error", "pmdec_error", "phot_g_mean_mag", "phot_bp_mean_mag",
-              "phot_rp_mean_mag", "bp_rp", "ruwe"]
+              "phot_rp_mean_mag", "bp_rp", "ruwe", "phot_bp_rp_excess_factor"]
 
 # --------------------------------------------------------------------------- testi
 TESTI = {
@@ -123,6 +123,11 @@ TESTI = {
                                                     "«sudo apt install python3-matplotlib».",
         "pc": "pc", "anni_luce": "anni luce", "membro_si": "membro", "membro_no": "campo",
         "nota_lett": "Valori di letteratura dallo specchio VizieR di Harvard.",
+        "dubbio": "Da verificare", "eta_max": "età al limite massimo (14 miliardi di anni)",
+        "eta_min": "età al limite minimo (1 milione di anni)", "av_max": "estinzione al limite massimo",
+        "dm_bordo": "distanza al bordo dell'intervallo della parallasse",
+        "colori_incerti": "Membri con colori incerti (affollamento)",
+        "nota_colori": "Esclusi dall'adattamento i membri con colori BP−RP contaminati (C*, Riello et al. 2021).",
     },
     "en": {
         "titolo": "H-R Diagrams", "ammasso": "Cluster", "altro": "Other (coordinates)…",
@@ -161,6 +166,11 @@ TESTI = {
                                                   "“sudo apt install python3-matplotlib”.",
         "pc": "pc", "anni_luce": "light years", "membro_si": "member", "membro_no": "field",
         "nota_lett": "Literature values from the Harvard VizieR mirror.",
+        "dubbio": "To be checked", "eta_max": "age at the upper limit (14 billion years)",
+        "eta_min": "age at the lower limit (1 million years)", "av_max": "extinction at the upper limit",
+        "dm_bordo": "distance at the edge of the parallax range",
+        "colori_incerti": "Members with uncertain colours (crowding)",
+        "nota_colori": "Members with contaminated BP−RP colours excluded from the fit (C*, Riello et al. 2021).",
     },
 }
 
@@ -299,9 +309,7 @@ def scarica_gaia(amm, forza=False, avviso=print):
             avviso(f"  {nome}…")
             t0 = time.time()
             cont = richiesta(url, parametri(adql_gaia(amm, tabella)), tempo=240)
-            dati = leggi_csv_gaia(cont)
-            if len(dati["source_id"]) == 0:
-                raise ErroreRete("nessuna stella nel campo")
+            dati = leggi_csv_gaia(cont)   # anche 0 stelle è una risposta valida (campo vuoto), non un errore di rete
             file_cache.write_bytes(cont)
             file_fonte.write_text(nome, encoding="utf-8")
             avviso(f"  {nome}: {len(dati['source_id'])} stelle in {time.time() - t0:.0f} s")
@@ -756,6 +764,7 @@ def scarica_e_prepara_mist(avviso=print, progresso=None):
 
 
 # --------------------------------------------------------------------------- adattamento
+ETA_MAX = 10.15    # log età massima cercata: 14,1 miliardi di anni (l'Universo ha 13,8)
 SC_COLORE = 0.04   # mag: incertezza tipica in colore usata per pesare le distanze
 SC_G = 0.12        # mag: in G (la sequenza principale è ripida)
 TETTO_CHI2 = 9.0   # stelle lontane dall'isocrona (campo) contano al massimo così
@@ -782,6 +791,24 @@ def _punti_densi(colore, G, passo=0.4):
     return np.vstack(pezzi)
 
 
+def colori_buoni(dati):
+    """Vero per le stelle con colore BP−RP affidabile: eccesso di flusso BP+RP corretto C* entro 3 sigma
+    (Riello et al. 2021). Nei campi affollati (globulari) il flusso delle stelle vicine contamina BP e RP."""
+    n = len(dati["phot_g_mean_mag"])
+    C = dati.get("phot_bp_rp_excess_factor")
+    if C is None:
+        return np.ones(n, bool)
+    x = dati["bp_rp"]
+    G = dati["phot_g_mean_mag"]
+    f = np.where(x < 0.5, 1.154360 + 0.033772 * x + 0.032277 * x ** 2,
+                 np.where(x < 4.0, 1.162004 + 0.011464 * x + 0.049255 * x ** 2 - 0.005879 * x ** 3,
+                          1.057572 + 0.140537 * x))
+    c_star = C - f
+    sigma = 0.0059898 + 8.817481e-12 * G ** 7.618399
+    buono = np.abs(c_star) < 3 * sigma
+    return np.where(np.isfinite(C) & np.isfinite(x), buono, False) | ~np.isfinite(C)
+
+
 MG_MAX = 6.0   # sotto (più deboli di) M_G = 6 i colori MIST delle stelle K e M non combaciano con Gaia
 
 
@@ -795,6 +822,7 @@ def stelle_per_adattamento(dati, p, soglia=0.7, tipo="aperto", dm=None):
         gmax = min(gmax, dm + MG_MAX)
     ok = (p >= soglia) & np.isfinite(c) & np.isfinite(G) & (G < gmax) & (G > 4.0)
     ok &= ~(np.isfinite(ruwe) & (ruwe > 1.4))
+    ok &= colori_buoni(dati)
     return c[ok], G[ok], p[ok]
 
 
@@ -847,7 +875,7 @@ def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=prin
         raise ValueError("troppi pochi membri con fotometria buona per l'adattamento")
     rng = np.random.default_rng(2)
     feh_g = griglia.feh_vicina(feh)
-    eta_tutte = np.array(griglia.eta_valori(feh_g))
+    eta_tutte = np.array([e for e in griglia.eta_valori(feh_g) if e <= ETA_MAX + 1e-6])
     if av_max is None:
         av_max = 3.0
     if dist and "dm" in dist:
@@ -929,6 +957,16 @@ def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=prin
                bordo_eta=bool(j in (0, len(eta_f) - 1) and eta_f[j] not in (eta_tutte[0], eta_tutte[-1])))
     res["dist_pc"] = 10 ** (res["dm"] / 5 + 1)
     res["err_dist_pc"] = res["dist_pc"] * math.log(10) / 5 * res["err_dm"]
+    dubbi = []
+    if res["log_eta"] >= eta_tutte[-1] - 1e-6:
+        dubbi.append("eta_max")
+    if res["log_eta"] <= eta_tutte[0] + 1e-6:
+        dubbi.append("eta_min")
+    if res["av"] >= av_max - 0.021 or (res["av"] <= 0.0 + 1e-6 and False):
+        dubbi.append("av_max")
+    if abs(res["dm"] - dm_lo) < 0.021 or abs(res["dm"] - dm_hi) < 0.021:
+        dubbi.append("dm_bordo")
+    res["dubbi"] = dubbi
     return res
 
 
@@ -978,7 +1016,10 @@ def testo_eta(log_eta, lingua, err=None):
     if err:
         lo, hi = 10 ** (log_eta - err), 10 ** (log_eta + err)
         div = 1e9 if anni >= 1e9 else 1e6
-        s += f" ({lo / div:.2g}–{hi / div:.2g})"
+
+        def corto(x):
+            return f"{x:.2f}" if x < 10 else f"{x:.1f}" if x < 100 else f"{x:.0f}"
+        s += f" ({corto(lo / div)}–{corto(hi / div)})"
     if lingua == "it":
         s = s.replace(".", ",")
     return f"{s} {u}"
@@ -1013,6 +1054,8 @@ def righe_risultati(an, lingua, valori=None):
         r.append((T(lingua, "dm"), f"{num(v['dm'], 2, lingua)} ± {num(v.get('err_dm'), 2, lingua)}"))
         r.append((T(lingua, "av"), f"{num(v['av'], 2, lingua)} ± {num(v.get('err_av'), 2, lingua)}"))
         r.append((T(lingua, "metallicita"), f"{v['feh']:+.2f}".replace(".", "," if lingua == "it" else ".")))
+        if v.get("dubbi"):
+            r.append(("⚠ " + T(lingua, "dubbio"), "; ".join(T(lingua, d) for d in v["dubbi"])))
     m = an.get("membri") or {}
     if m:
         r.append((T(lingua, "membri"), f"{m['n_membri']} / {m['n_stelle']}"))
@@ -1065,7 +1108,7 @@ def _stile_assi(ax):
 
 
 def _firma(fig):
-    fig.text(0.995, 0.005, f"{FIRMA} · Diagrammi H-R {VERSIONE}", ha="right", va="bottom",
+    fig.text(0.995, 0.005, f"{FIRMA} · H-R Diagrams {VERSIONE}", ha="right", va="bottom",
              color="#8a93ab", fontsize=fs(9), alpha=0.9)
 
 
@@ -1079,9 +1122,14 @@ def disegna_hr(fig, an, lingua, valori=None, griglia=None, soglia=None, evidenzi
     d, p = an["dati"], an["p"]
     c, G = d["bp_rp"], d["phot_g_mean_mag"]
     ok = np.isfinite(c) & np.isfinite(G)
+    buoni = colori_buoni(d)
     campo = ok & (p < soglia)
-    memb = ok & (p >= soglia)
+    incerti = ok & (p >= soglia) & ~buoni
+    memb = ok & (p >= soglia) & buoni
     ax.scatter(c[campo], G[campo], s=3, c=GRIGIO, alpha=0.35, lw=0, label=T(lingua, "campo"), rasterized=True)
+    if incerti.any():
+        ax.scatter(c[incerti], G[incerti], s=5, facecolors="none", edgecolors="#8fa3c8", lw=0.4, alpha=0.5,
+                   label=T(lingua, "colori_incerti"), rasterized=True)
     ordine = np.where(memb)[0]
     ordine = ordine[np.argsort(p[ordine])]
     punti = ax.scatter(c[ordine], G[ordine], s=14, c=p[ordine], cmap=CMAP, vmin=soglia, vmax=1.0, lw=0,
@@ -1215,28 +1263,36 @@ def _pagina_testo(ax, an, lingua, valori):
     amm = an["ammasso"]
     y = 0.98
 
-    def riga(testo, dim=11, peso="normal", colore=TESTO, passo=0.045):
+    import textwrap
+
+    def riga(testo, dim=11, peso="normal", colore=TESTO, passo=None):
+        """Scrive il testo andando a capo a mano (circa 52 caratteri a 11 pt) e scende di conseguenza."""
         nonlocal y
-        ax.text(0.0, y, testo, transform=ax.transAxes, fontsize=dim, weight=peso, color=colore, va="top", wrap=True)
-        y -= passo
+        larghezza = max(20, int(46 * 11 / dim))
+        pezzi = textwrap.wrap(testo, larghezza, subsequent_indent="   " if testo.startswith("   ") else "") or [""]
+        altezza = dim / 11 * 0.034
+        for pezzo in pezzi:
+            ax.text(0.0, y, pezzo, transform=ax.transAxes, fontsize=dim, weight=peso, color=colore, va="top")
+            y -= altezza
+        y -= (passo if passo is not None else altezza * 0.35)
 
     tipo = T(lingua, "tipo_globulare" if amm.get("tipo") == "globulare" else "tipo_aperto")
-    riga(nome_ammasso(amm, lingua), 18, "bold", passo=0.06)
+    riga(nome_ammasso(amm, lingua), 17, "bold", passo=0.01)
     riga(f"{tipo} · AR {amm['ra']:.3f}°  Dec {amm['dec']:+.3f}° · r {amm['raggio']}°", 11, colore="#a9b3cc")
     y -= 0.02
-    riga(T(lingua, "adattamento"), 13, "bold", "#41e0ff", 0.05)
+    riga(T(lingua, "adattamento"), 13, "bold", "#41e0ff", 0.008)
     for a, b in righe_risultati(an, lingua, valori):
-        riga(f"{a}: {b}", 11)
+        riga(f"{a}: {b}", 10.5, colore="#ffb454" if a.startswith("⚠") else TESTO, passo=0.002)
     y -= 0.02
-    riga(T(lingua, "letteratura"), 13, "bold", "#f4a340", 0.05)
+    riga(T(lingua, "letteratura"), 13, "bold", "#f4a340", 0.008)
     for a, b in righe_letteratura(an, lingua):
-        riga(f"{a}:", 11, "bold", passo=0.035)
-        riga(f"   {b}", 10.5)
+        riga(f"{a}:", 10.5, "bold", passo=0.0)
+        riga(f"   {b}", 10, passo=0.006)
     y -= 0.02
-    riga(f"{T(lingua, 'fonte_dati')}: {an.get('fonte', '')} · {an['membri']['metodo']}", 9.5, colore="#a9b3cc", passo=0.035)
-    for nota in (T(lingua, "nota_isocrone"), T(lingua, "nota_estinzione"), T(lingua, "nota_lett")):
-        riga(nota, 9, colore="#a9b3cc", passo=0.05)
-    riga(f"{T(lingua, 'data_analisi')} {an['data']} · Diagrammi H-R {VERSIONE}", 9, colore="#a9b3cc")
+    riga(f"{T(lingua, 'fonte_dati')}: {an.get('fonte', '')} · {an['membri']['metodo']}", 8.5, colore="#a9b3cc")
+    for nota in (T(lingua, "nota_isocrone"), T(lingua, "nota_estinzione"), T(lingua, "nota_colori"), T(lingua, "nota_lett")):
+        riga(nota, 8.5, colore="#a9b3cc")
+    riga(f"{T(lingua, 'data_analisi')} {an['data']} · H-R Diagrams {VERSIONE}", 8.5, colore="#a9b3cc")
 
 
 class _ScalaUno:
@@ -1272,7 +1328,8 @@ def _salva_pdf(percorso, an, lingua, griglia=None, valori=None):
         disegna_membri(fig2, an, lingua)
         pdf.savefig(fig2, facecolor=SFONDO)
         info = pdf.infodict()
-        info["Title"] = f"Diagramma H-R – {nome_ammasso(an['ammasso'], lingua)}"
+        info["Title"] = (f"Diagramma H-R – {nome_ammasso(an['ammasso'], lingua)}" if lingua == "it"
+                         else f"H-R diagram – {nome_ammasso(an['ammasso'], lingua)}")
         info["Author"] = "Edoardo Battistel"
         info["Creator"] = f"Diagrammi H-R {VERSIONE}"
     return percorso
@@ -1302,7 +1359,7 @@ def salva_csv(percorso, an, soglia=None):
         for i in sel:
             riga = []
             for k in CAMPI_GAIA:
-                v = d[k][i]
+                v = d[k][i] if k in d else np.nan   # copie vecchie senza tutte le colonne
                 if k == "source_id":
                     riga.append(int(v))
                 else:
@@ -1321,14 +1378,18 @@ def salva_json(percorso, an, valori=None):
     return Path(percorso)
 
 
-def salva_tutto(an, lingua, griglia=None, cartella=None, valori=None):
+LINGUA_RISULTATI = "en"   # PDF e PNG sempre in inglese (decisione di Edoardo, 15/11/2026)
+
+
+def salva_tutto(an, lingua=None, griglia=None, cartella=None, valori=None):
+    """Salva CSV, JSON, PDF e PNG. I file di risultato sono sempre in inglese (LINGUA_RISULTATI)."""
     cartella = Path(cartella or cartella_risultati()) / an["ammasso"]["chiave"]
     cartella.mkdir(parents=True, exist_ok=True)
     base = an["ammasso"]["chiave"]
-    fatti = [salva_csv(cartella / f"{base}_membri.csv", an)[0], salva_json(cartella / f"{base}_risultati.json", an, valori)]
+    fatti = [salva_csv(cartella / f"{base}_members.csv", an)[0], salva_json(cartella / f"{base}_results.json", an, valori)]
     if HA_MPL:
-        fatti.append(salva_pdf(cartella / f"{base}_scheda_{lingua}.pdf", an, lingua, griglia, valori))
-        fatti.append(salva_png(cartella / f"{base}_hr_{lingua}.png", an, lingua, griglia, valori))
+        fatti.append(salva_pdf(cartella / f"{base}_sheet.pdf", an, LINGUA_RISULTATI, griglia, valori))
+        fatti.append(salva_png(cartella / f"{base}_hr.png", an, LINGUA_RISULTATI, griglia, valori))
     return cartella, fatti
 
 

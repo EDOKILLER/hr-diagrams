@@ -1,8 +1,8 @@
-# Diagrammi H-R 1.3 - analisi di tutti gli ammassi sul NAS UGREEN (app Docker -> Progetto -> Crea)
+# Diagrammi H-R 1.4 - analisi di tutti gli ammassi sul NAS UGREEN (app Docker -> Progetto -> Crea)
 # © 2026 Edoardo Battistel
 #
 # Lavora una volta sola (molte ore: circa 950 ammassi) e poi SI FERMA: restart "no".
-# Alla fine nella cartella restano solo  schede/  (un PDF per ammasso + 00_riepilogo.pdf)
+# Alla fine nella cartella restano solo  schede/  (un PDF per ammasso + 00_summary.pdf)
 # e  programma/  (i file del programma, per rifarlo un giorno).
 #
 # DA CONTROLLARE: il percorso a sinistra dei ":" in "volumes" deve essere la cartella

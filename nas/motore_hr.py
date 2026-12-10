@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Diagrammi H-R – motore di calcolo (versione 1.2)
+Diagrammi H-R – motore di calcolo (versione 1.3)
 © 2026 Edoardo Battistel
 
 Per un ammasso stellare:
@@ -50,7 +50,7 @@ try:
 except Exception:  # pragma: no cover
     HA_MPL = False
 
-VERSIONE = "1.2"
+VERSIONE = "1.3"
 FIRMA = "© 2026 Edoardo Battistel"
 UA = f"DiagrammiHR/{VERSIONE} (Python urllib)"
 
@@ -272,6 +272,8 @@ def adql_gaia(amm, tabella, limite=150000):
             "pmra IS NOT NULL", "parallax IS NOT NULL", "phot_g_mean_mag IS NOT NULL"]
     if amm.get("plx_min"):
         cond.append(f"parallax > {amm['plx_min']}")
+    if amm.get("plx_max"):
+        cond.append(f"parallax < {amm['plx_max']}")
     gmax = amm.get("gmax", 19.5 if amm.get("tipo") == "globulare" else 19.0)
     cond.append(f"phot_g_mean_mag < {gmax}")
     return f"SELECT TOP {limite} {', '.join(CAMPI_GAIA)} FROM {tabella} WHERE " + " AND ".join(cond)

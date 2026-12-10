@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Diagrammi H-R 1.5 – versione per il NAS (Docker): analizza TUTTI gli ammassi e si ferma.
+Diagrammi H-R 1.6 – versione per il NAS (Docker): analizza TUTTI gli ammassi e si ferma.
 © 2026 Edoardo Battistel
 
 Uso (dentro il container):  python servizio_hr.py /dati
@@ -104,7 +104,8 @@ def elenco_ammassi(cartella_programma):
             asse = 10.0
         globulare = r["tipo"] == "GCl"
         raggio = max(0.1, min(1.5, 1.5 * asse / 60))   # 3 volte il raggio apparente
-        a = dict(chiave=re.sub(r"[^a-z0-9]+", "_", r["nome"].lower()), it=nome, en=nome, ra=ra, dec=dec,
+        a = dict(chiave=re.sub(r"[^a-z0-9]+", "_", r["nome"].lower()), id=nome_leggibile(r["nome"]),
+                 it=nome, en=nome, ra=ra, dec=dec,
                  raggio=round(raggio, 3), tipo="globulare" if globulare else "aperto",
                  feh=-1.5 if globulare else 0.0, dal_catalogo=True)
         elenco.append(a)

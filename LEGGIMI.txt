@@ -1,6 +1,20 @@
-DIAGRAMMI H-R – versione 1.5 (25 novembre 2026)
+DIAGRAMMI H-R – versione 1.6 (25 novembre 2026)
 © 2026 Edoardo Battistel
 =====================================================================
+
+Novità della 1.6
+----------------
+- Confronto con la letteratura corretto: prima il programma prendeva la riga del catalogo più
+  vicina in cielo. Per M 35 in Hunt & Reffert era Kharchenko 1, un altro ammasso molto più
+  lontano, e il programma cercava i membri a 2400 pc invece che a 850. Ora la riga si sceglie per
+  nome (M 35 = NGC 2168). Se il nome non c'è, il programma prende la riga che concorda con
+  Cantat-Gaudin in moto proprio e parallasse; se nessuna concorda, non usa quel catalogo.
+- Ricerca dei membri più robusta: se il gruppo di stelle trovato non corrisponde all'ammasso
+  atteso, o è troppo sparpagliato (fondo della Via Lattea), il programma lo scarta. La
+  dispersione dei moti propri del gruppo ha un limite fisico che dipende dalla distanza.
+  Nel giro sul NAS della 1.5 circa 70 ammassi aperti avevano età lontane dal catalogo per
+  questo motivo (es. NGC 6802, NGC 3603, NGC 6871).
+- I dati di letteratura salvati vengono riscaricati (nuova copia «_v5»).
 
 Novità della 1.5
 ----------------

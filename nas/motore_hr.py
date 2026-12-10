@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Diagrammi H-R – motore di calcolo (versione 1.5)
+Diagrammi H-R – motore di calcolo (versione 1.6)
 © 2026 Edoardo Battistel
 
 Per un ammasso stellare:
@@ -50,7 +50,7 @@ try:
 except Exception:  # pragma: no cover
     HA_MPL = False
 
-VERSIONE = "1.5"
+VERSIONE = "1.6"
 FIRMA = "© 2026 Edoardo Battistel"
 UA = f"DiagrammiHR/{VERSIONE} (Python urllib)"
 
@@ -191,28 +191,28 @@ def T(lingua, chiave):
 # tipo: "aperto" / "globulare"; feh: metallicità di partenza; plx_min: taglio in parallasse (mas)
 # per ridurre il campo degli ammassi vicini e molto estesi; gmax: magnitudine limite scaricata.
 AMMASSI = [
-    dict(chiave="pleiadi", it="Pleiadi (M 45)", en="Pleiades (M 45)", ra=56.750, dec=24.117, raggio=2.0, tipo="aperto", feh=0.0, plx_min=3.0),
-    dict(chiave="iadi", it="Iadi", en="Hyades", ra=66.725, dec=15.870, raggio=10.0, tipo="aperto", feh=0.13, plx_min=12.0),
-    dict(chiave="presepe", it="Presepe (M 44)", en="Beehive (M 44)", ra=130.100, dec=19.667, raggio=1.5, tipo="aperto", feh=0.16, plx_min=3.0),
-    dict(chiave="alfa_persei", it="α Persei (Melotte 20)", en="α Persei (Melotte 20)", ra=51.90, dec=49.00, raggio=3.5, tipo="aperto", feh=0.0, plx_min=3.0),
-    dict(chiave="ic2391", it="IC 2391", en="IC 2391", ra=130.13, dec=-53.04, raggio=1.5, tipo="aperto", feh=0.0, plx_min=3.0),
-    dict(chiave="m7", it="M 7 (Tolomeo)", en="M 7 (Ptolemy)", ra=268.46, dec=-34.79, raggio=1.2, tipo="aperto", feh=0.0, plx_min=2.0),
-    dict(chiave="ngc752", it="NGC 752", en="NGC 752", ra=29.42, dec=37.785, raggio=1.2, tipo="aperto", feh=0.0, plx_min=1.2),
-    dict(chiave="m35", it="M 35", en="M 35", ra=92.225, dec=24.33, raggio=0.5, tipo="aperto", feh=-0.15),
-    dict(chiave="m67", it="M 67", en="M 67", ra=132.825, dec=11.80, raggio=0.5, tipo="aperto", feh=0.0),
-    dict(chiave="m11", it="M 11 (Anatra selvatica)", en="M 11 (Wild Duck)", ra=282.775, dec=-6.27, raggio=0.2, tipo="aperto", feh=0.1),
-    dict(chiave="h_persei", it="h Persei (NGC 869)", en="h Persei (NGC 869)", ra=34.75, dec=57.13, raggio=0.25, tipo="aperto", feh=0.0),
-    dict(chiave="chi_persei", it="χ Persei (NGC 884)", en="χ Persei (NGC 884)", ra=35.60, dec=57.13, raggio=0.25, tipo="aperto", feh=0.0),
-    dict(chiave="ngc188", it="NGC 188", en="NGC 188", ra=12.11, dec=85.255, raggio=0.5, tipo="aperto", feh=0.0),
-    dict(chiave="ngc6791", it="NGC 6791", en="NGC 6791", ra=290.22, dec=37.77, raggio=0.2, tipo="aperto", feh=0.3),
-    dict(chiave="m13", it="M 13 (Ammasso di Ercole)", en="M 13 (Hercules Cluster)", ra=250.4235, dec=36.4613, raggio=0.25, tipo="globulare", feh=-1.53),
-    dict(chiave="m3", it="M 3", en="M 3", ra=205.548, dec=28.377, raggio=0.25, tipo="globulare", feh=-1.50),
-    dict(chiave="m5", it="M 5", en="M 5", ra=229.638, dec=2.081, raggio=0.3, tipo="globulare", feh=-1.29),
-    dict(chiave="m4", it="M 4", en="M 4", ra=245.897, dec=-26.526, raggio=0.4, tipo="globulare", feh=-1.16),
-    dict(chiave="m92", it="M 92", en="M 92", ra=259.281, dec=43.136, raggio=0.2, tipo="globulare", feh=-2.31),
-    dict(chiave="omega_cen", it="ω Centauri", en="ω Centauri", ra=201.697, dec=-47.480, raggio=0.5, tipo="globulare", feh=-1.53),
-    dict(chiave="47tuc", it="47 Tucanae", en="47 Tucanae", ra=6.024, dec=-72.081, raggio=0.4, tipo="globulare", feh=-0.72),
-    dict(chiave="ngc6397", it="NGC 6397", en="NGC 6397", ra=265.175, dec=-53.674, raggio=0.4, tipo="globulare", feh=-2.02),
+    dict(chiave="pleiadi", id="Melotte 22", it="Pleiadi (M 45)", en="Pleiades (M 45)", ra=56.750, dec=24.117, raggio=2.0, tipo="aperto", feh=0.0, plx_min=3.0),
+    dict(chiave="iadi", id="Melotte 25", it="Iadi", en="Hyades", ra=66.725, dec=15.870, raggio=10.0, tipo="aperto", feh=0.13, plx_min=12.0),
+    dict(chiave="presepe", id="NGC 2632", it="Presepe (M 44)", en="Beehive (M 44)", ra=130.100, dec=19.667, raggio=1.5, tipo="aperto", feh=0.16, plx_min=3.0),
+    dict(chiave="alfa_persei", id="Melotte 20", it="α Persei (Melotte 20)", en="α Persei (Melotte 20)", ra=51.90, dec=49.00, raggio=3.5, tipo="aperto", feh=0.0, plx_min=3.0),
+    dict(chiave="ic2391", id="IC 2391", it="IC 2391", en="IC 2391", ra=130.13, dec=-53.04, raggio=1.5, tipo="aperto", feh=0.0, plx_min=3.0),
+    dict(chiave="m7", id="NGC 6475", it="M 7 (Tolomeo)", en="M 7 (Ptolemy)", ra=268.46, dec=-34.79, raggio=1.2, tipo="aperto", feh=0.0, plx_min=2.0),
+    dict(chiave="ngc752", id="NGC 752", it="NGC 752", en="NGC 752", ra=29.42, dec=37.785, raggio=1.2, tipo="aperto", feh=0.0, plx_min=1.2),
+    dict(chiave="m35", id="NGC 2168", it="M 35", en="M 35", ra=92.225, dec=24.33, raggio=0.5, tipo="aperto", feh=-0.15),
+    dict(chiave="m67", id="NGC 2682", it="M 67", en="M 67", ra=132.825, dec=11.80, raggio=0.5, tipo="aperto", feh=0.0),
+    dict(chiave="m11", id="NGC 6705", it="M 11 (Anatra selvatica)", en="M 11 (Wild Duck)", ra=282.775, dec=-6.27, raggio=0.2, tipo="aperto", feh=0.1),
+    dict(chiave="h_persei", id="NGC 869", it="h Persei (NGC 869)", en="h Persei (NGC 869)", ra=34.75, dec=57.13, raggio=0.25, tipo="aperto", feh=0.0),
+    dict(chiave="chi_persei", id="NGC 884", it="χ Persei (NGC 884)", en="χ Persei (NGC 884)", ra=35.60, dec=57.13, raggio=0.25, tipo="aperto", feh=0.0),
+    dict(chiave="ngc188", id="NGC 188", it="NGC 188", en="NGC 188", ra=12.11, dec=85.255, raggio=0.5, tipo="aperto", feh=0.0),
+    dict(chiave="ngc6791", id="NGC 6791", it="NGC 6791", en="NGC 6791", ra=290.22, dec=37.77, raggio=0.2, tipo="aperto", feh=0.3),
+    dict(chiave="m13", id="NGC 6205", it="M 13 (Ammasso di Ercole)", en="M 13 (Hercules Cluster)", ra=250.4235, dec=36.4613, raggio=0.25, tipo="globulare", feh=-1.53),
+    dict(chiave="m3", id="NGC 5272", it="M 3", en="M 3", ra=205.548, dec=28.377, raggio=0.25, tipo="globulare", feh=-1.50),
+    dict(chiave="m5", id="NGC 5904", it="M 5", en="M 5", ra=229.638, dec=2.081, raggio=0.3, tipo="globulare", feh=-1.29),
+    dict(chiave="m4", id="NGC 6121", it="M 4", en="M 4", ra=245.897, dec=-26.526, raggio=0.4, tipo="globulare", feh=-1.16),
+    dict(chiave="m92", id="NGC 6341", it="M 92", en="M 92", ra=259.281, dec=43.136, raggio=0.2, tipo="globulare", feh=-2.31),
+    dict(chiave="omega_cen", id="NGC 5139", it="ω Centauri", en="ω Centauri", ra=201.697, dec=-47.480, raggio=0.5, tipo="globulare", feh=-1.53),
+    dict(chiave="47tuc", id="NGC 104", it="47 Tucanae", en="47 Tucanae", ra=6.024, dec=-72.081, raggio=0.4, tipo="globulare", feh=-0.72),
+    dict(chiave="ngc6397", id="NGC 6397", it="NGC 6397", en="NGC 6397", ra=265.175, dec=-53.674, raggio=0.4, tipo="globulare", feh=-2.02),
 ]
 
 
@@ -396,14 +396,45 @@ VARIANTI_VIZIER = ({"-out.all": ""}, {"-out": "**"}, {"-out.all": "1"}, {"-out":
 
 def _vizier_testo(cat, amm, rd, colonne):
     param = {"-source": cat, "-c": f"{amm['ra']:.5f} {amm['dec']:+.5f}", "-c.rd": f"{rd:.3f}",
-             **colonne, "-out.add": "_r", "-sort": "_r", "-out.max": "3"}
+             **colonne, "-out.add": "_r", "-sort": "_r", "-out.max": "6"}
     return richiesta(URL_VIZIER + "?" + urllib.parse.urlencode(param), tempo=40).decode("utf-8", "replace")
+
+
+def _nome_normale(t):
+    """«NGC_2168», «NGC 2168», «NGC2168» → «ngc2168»; «Melotte_22» → «mel22»."""
+    t = re.sub(r"[^a-z0-9]", "", str(t).lower())
+    for lungo, corto in (("melotte", "mel"), ("collinder", "cr"), ("trumpler", "tr")):
+        t = t.replace(lungo, corto)
+    return re.sub(r"([a-z]+)0+(\d)", r"\1\2", t)
+
+
+def _scegli_riga(valori, amm, rif=None):
+    """Tra le righe vicine in cielo sceglie quella giusta: prima per nome (es. M 35 = NGC 2168), poi la più
+    coerente con l'altro catalogo (moto proprio e parallasse), infine la più vicina.
+    Nel campo di M 35 la riga più vicina di Hunt & Reffert era Kharchenko 1, un altro ammasso (corretto nella 1.6)."""
+    if not valori:
+        return None
+    nomi = {_nome_normale(n) for n in amm.get("id", "").split(";") if n.strip()}
+    for v in valori:
+        if nomi and _nome_normale(v.get("nome") or "") in nomi:
+            return v
+    if rif and rif.get("plx") is not None and rif.get("pmra") is not None:
+        def scarto(v):
+            if v.get("plx") is None or v.get("pmra") is None:
+                return 1e9
+            return (math.hypot(v["pmra"] - rif["pmra"], v["pmdec"] - rif["pmdec"]) / 0.3 +
+                    abs(v["plx"] - rif["plx"]) / max(0.05, 0.1 * abs(rif["plx"])))
+        migliore = min(valori, key=scarto)
+        return migliore if scarto(migliore) < 6 else None   # meglio niente che un ammasso sbagliato
+    if nomi and len(valori) > 1:
+        return None     # nome noto ma nessuna riga lo porta e nessun riferimento: non indovino
+    return valori[0]
 
 
 def letteratura(amm, avviso=print, forza=False):
     """{'CG20': dict|None, 'HR23': dict|None}. Non solleva errori."""
     CARTELLA_LETT.mkdir(parents=True, exist_ok=True)
-    f = CARTELLA_LETT / f"{amm['chiave']}_v4.json"
+    f = CARTELLA_LETT / f"{amm['chiave']}_v5.json"
     if f.exists() and not forza:
         try:
             return json.loads(f.read_text(encoding="utf-8"))
@@ -418,8 +449,8 @@ def letteratura(amm, avviso=print, forza=False):
             for colonne in VARIANTI_VIZIER:
                 testo = _vizier_testo(cat, amm, rd, colonne)
                 intest, righe = _leggi_tsv_vizier(testo)
-                if righe:
-                    v = _valori_lett(intest, righe[0])
+                v = _scegli_riga([_valori_lett(intest, r) for r in righe], amm, risultato.get("CG20"))
+                if v is not None:
                     if risultato[sigla] is None or (v.get("log_eta") is not None):
                         risultato[sigla] = v
                     if v.get("log_eta") is not None:
@@ -450,7 +481,7 @@ def _scala_robusta(v):
     return med, (mad if mad > 0 else (np.nanstd(v) or 1.0))
 
 
-def _inizio_hdbscan(X, atteso, avviso):
+def _inizio_hdbscan(X, atteso, avviso, pos=None, R=1.0):
     N = len(X)
     scale = np.array([_scala_robusta(X[:, j])[1] for j in range(3)])
     Z = (X - np.median(X, axis=0)) / scale
@@ -472,14 +503,37 @@ def _inizio_hdbscan(X, atteso, avviso):
             # il più vicino ai valori di letteratura (in unità della dispersione del campo)
             punt = -np.sum(((med - atteso) / scale) ** 2)
         else:
-            # il più numeroso e compatto nei moti propri
+            # il più compatto nei moti propri e il più concentrato in cielo (il fondo della Via Lattea è
+            # sparso su tutto il campo: rapporto ≈ 1; un ammasso è concentrato al centro: rapporto ≪ 1)
             punt = math.log(len(sel)) - math.log(dsp[0] * dsp[1])
+            if pos is not None:
+                r2 = np.mean(pos[0][sel] ** 2 + pos[1][sel] ** 2)
+                punt -= 3.0 * math.log(max(r2 / (R ** 2 / 2), 1e-3))
         if punteggio_migliore is None or punt > punteggio_migliore:
             migliore, punteggio_migliore = sel, punt
     if migliore is None:
         return None
+    if atteso is not None and not _vicino_atteso(np.median(X[migliore], axis=0), atteso):
+        avviso("  HDBSCAN: nessun gruppo vicino ai valori pubblicati, parto da quelli")
+        return None
     avviso(f"  HDBSCAN: {len(gruppi)} gruppi, scelto quello con {len(migliore)} stelle")
     return migliore
+
+
+def _vicino_atteso(mu, atteso):
+    """Il gruppo trovato è quello dei valori pubblicati? (moto proprio entro 0,6 mas/anno, parallasse entro
+    max(0,15 mas; 25 %))."""
+    dpm = math.hypot(mu[0] - atteso[0], mu[1] - atteso[1])
+    return dpm < 0.6 and abs(mu[2] - atteso[2]) < max(0.15, 0.25 * abs(atteso[2]))
+
+
+def _limite_dispersione(plx, R, globulare):
+    """Dispersione massima credibile dei moti propri di un ammasso (mas/anno) e della parallasse (mas).
+    Interna ~1 km/s (0,21·plx mas/anno) + effetto di proiezione nei campi grandi (ammassi vicini e estesi);
+    i globulari arrivano a ~1 mas/anno (ω Cen). Così l'ammasso non può «allargarsi» fino al fondo della Via Lattea."""
+    plx = max(plx, 0.0)
+    pm = max(1.0 if globulare else 0.5, 0.25 * plx + plx * R / 10)
+    return pm, max(0.05, 0.12 * plx)
 
 
 def _inizio_picco(X, atteso):
@@ -527,7 +581,7 @@ def calcola_membri(dati, amm, lett=None, avviso=print, iterazioni=200):
     sel = None
     if HA_SKLEARN:
         try:
-            sel = _inizio_hdbscan(X, atteso, avviso)
+            sel = _inizio_hdbscan(X, atteso, avviso, (dra, ddec), R)
         except Exception as e:  # pragma: no cover
             avviso(f"  HDBSCAN non riuscito ({e}), uso il picco dei moti propri")
     if sel is None or len(sel) < 10:
@@ -549,6 +603,7 @@ def calcola_membri(dati, amm, lett=None, avviso=print, iterazioni=200):
     log_campo_spazio = -math.log(math.pi * R ** 2)
     pavimento = np.diag([0.01 ** 2, 0.01 ** 2, 0.003 ** 2])
     precedente = None
+    globulare = amm.get("tipo") == "globulare"
     for it in range(iterazioni):
         logL = np.empty((N, 3))
         for k in range(3):
@@ -569,9 +624,17 @@ def calcola_membri(dati, amm, lett=None, avviso=print, iterazioni=200):
             d = X - mu[k]
             cov = np.einsum("n,ni,nj->ij", r, d, d) / sr
             if k == 0:
+                if atteso is not None and it < 30:
+                    mu[0] = atteso.copy()           # prime iterazioni: centro sui valori pubblicati
+                    d = X - mu[0]
+                    cov = np.einsum("n,ni,nj->ij", r, d, d) / sr
                 cov = cov - np.diag((r[:, None] * S).sum(0) / sr)   # tolgo gli errori di misura
                 w, v = np.linalg.eigh(cov)
                 cov = (v * np.maximum(w, 1e-6)) @ v.T + pavimento
+                lim_pm, lim_plx = _limite_dispersione(mu[0][2], R, globulare)
+                lim = np.array([lim_pm, lim_pm, lim_plx])
+                fatt = np.minimum(1.0, lim / np.sqrt(np.maximum(np.diag(cov), 1e-12)))
+                cov = cov * np.outer(fatt, fatt)    # stessa forma, dispersione al massimo «lim»
             sig[k] = cov
         r0 = resp[:, 0]
         if it >= 3 and r0.sum() > 5:
@@ -586,7 +649,11 @@ def calcola_membri(dati, amm, lett=None, avviso=print, iterazioni=200):
             break
         precedente = r0.copy()
     p_tutte[ok] = resp[:, 0]
+    if atteso is not None and not _vicino_atteso(mu[0], atteso):
+        avviso(f"  attenzione: membri lontani dai valori pubblicati (μ {mu[0][0]:.2f}, {mu[0][1]:.2f}; "
+               f"plx {mu[0][2]:.3f} contro {atteso[0]:.2f}, {atteso[1]:.2f}; {atteso[2]:.3f})")
     info = dict(n_stelle=int(len(p_tutte)), n_membri=int((p_tutte >= 0.5).sum()),
+                diverso_da_letteratura=bool(atteso is not None and not _vicino_atteso(mu[0], atteso)),
                 pmra=float(mu[0][0]), pmdec=float(mu[0][1]), plx=float(mu[0][2]),
                 disp_pm=float(math.sqrt(max(sig[0][0, 0], 0) + max(sig[0][1, 1], 0)) / math.sqrt(2)),
                 raggio_ammasso=float(sig_s), iterazioni=it + 1, metodo="HDBSCAN + EM" if HA_SKLEARN else "EM")

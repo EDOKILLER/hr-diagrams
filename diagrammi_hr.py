@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Diagrammi H-R (versione 1.7) – finestra e comandi
+Diagrammi H-R (versione 1.8) – finestra e comandi
 © 2026 Edoardo Battistel
 
 Uso:

@@ -4,7 +4,7 @@ Diagrammi H-R – scarica sul PC le stelle Gaia e i valori di letteratura di alc
 con le stesse impostazioni del NAS, per provare la versione nuova su dati veri.
 © 2026 Edoardo Battistel
 
-Uso:  cd ~/Claude/Astropy/programma_diagrammi_hr/versione_1.7/nas
+Uso:  cd ~/Claude/Astropy/programma_diagrammi_hr/versione_1.8/nas
       python3 scarica_prova.py
 Scrive in ~/.diagrammi_hr (gaia/, letteratura/) e ~/.diagrammi_hr/prova_ammassi.json.
 """

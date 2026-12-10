@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Diagrammi H-R – motore di calcolo (versione 1.7)
+Diagrammi H-R – motore di calcolo (versione 1.8)
 © 2026 Edoardo Battistel
 
 Per un ammasso stellare:
@@ -51,7 +51,7 @@ try:
 except Exception:  # pragma: no cover
     HA_MPL = False
 
-VERSIONE = "1.7"
+VERSIONE = "1.8"
 FIRMA = "© 2026 Edoardo Battistel"
 UA = f"DiagrammiHR/{VERSIONE} (Python urllib)"
 
@@ -531,11 +531,18 @@ def _inizio_hdbscan(X, atteso, avviso, pos=None, R=1.0):
     return migliore
 
 
+def _tolleranza_atteso(atteso):
+    """Quanto il centro dell'ammasso può scostarsi dai valori pubblicati: moto proprio 0,5 mas/anno,
+    parallasse max(0,06 mas; 20 %). Nella 1.6–1.7 la parallasse era max(0,15; 25 %): troppo larga per gli
+    ammassi lontani (NGC 7380: membri a 0,19 mas invece di 0,33 → stelle di fondo; corretto nella 1.8)."""
+    return 0.5, max(0.06, 0.2 * abs(atteso[2]))
+
+
 def _vicino_atteso(mu, atteso):
-    """Il gruppo trovato è quello dei valori pubblicati? (moto proprio entro 0,6 mas/anno, parallasse entro
-    max(0,15 mas; 25 %))."""
+    """Il gruppo trovato è quello dei valori pubblicati?"""
+    tol_pm, tol_plx = _tolleranza_atteso(atteso)
     dpm = math.hypot(mu[0] - atteso[0], mu[1] - atteso[1])
-    return dpm < 0.6 and abs(mu[2] - atteso[2]) < max(0.15, 0.25 * abs(atteso[2]))
+    return dpm < tol_pm and abs(mu[2] - atteso[2]) < tol_plx
 
 
 def _limite_dispersione(plx, R, globulare):
@@ -635,8 +642,16 @@ def calcola_membri(dati, amm, lett=None, avviso=print, iterazioni=200):
             d = X - mu[k]
             cov = np.einsum("n,ni,nj->ij", r, d, d) / sr
             if k == 0:
-                if atteso is not None and it < 30:
-                    mu[0] = atteso.copy()           # prime iterazioni: centro sui valori pubblicati
+                if atteso is not None:
+                    if it < 30:
+                        mu[0] = atteso.copy()       # prime iterazioni: centro sui valori pubblicati
+                    else:                           # poi libero, ma entro la tolleranza (dalla 1.8)
+                        tol_pm, tol_plx = _tolleranza_atteso(atteso)
+                        dpm = mu[0][:2] - atteso[:2]
+                        npm = float(np.hypot(*dpm))
+                        if npm > tol_pm:
+                            mu[0][:2] = atteso[:2] + dpm * (tol_pm / npm)
+                        mu[0][2] = atteso[2] + np.clip(mu[0][2] - atteso[2], -tol_plx, tol_plx)
                     d = X - mu[0]
                     cov = np.einsum("n,ni,nj->ij", r, d, d) / sr
                 cov = cov - np.diag((r[:, None] * S).sum(0) / sr)   # tolgo gli errori di misura
@@ -923,8 +938,8 @@ CMD_X0, CMD_DX, CMD_NX = -0.8, 0.01, 560      # colore BP−RP intrinseco
 CMD_Y0, CMD_DY, CMD_NY = -9.0, 0.025, 880     # M_G
 FRAZIONE_BINARIE = 0.3
 Q_BINARIE = (0.3, 0.5, 0.7, 0.85, 1.0)
-FRAZIONE_CAMPO = 0.03                          # stelle di campo rimaste tra i membri (fondo uniforme)
-DISPERSIONI_AV = (0.0, 0.1, 0.2, 0.35)         # estinzione differenziale provata (A_V)
+FRAZIONE_CAMPO = (0.02, 0.1, 0.25, 0.5)        # frazione di stelle di campo tra i membri (provate, si sceglie la migliore)
+DISPERSIONI_AV = (0.0, 0.1, 0.2, 0.35)       # estinzione differenziale provata (A_V)
 SIGMA_COLORE, SIGMA_G = 0.02, 0.03             # allargamento del modello (mag)
 PESO_PARALLASSE = 4.0
 SOGLIA_AMBIGUA = 6.0                           # Δ(−2 log L) sotto cui un'età lontana ≥ 0,5 dex è «ugualmente buona»
@@ -988,8 +1003,9 @@ def immagine_isocrona(griglia, feh, eta):
     return gaussian_filter(img, (SIGMA_G / CMD_DY, SIGMA_COLORE / CMD_DX), mode="constant")
 
 
-def _costo(img, c, G, w, av_val, dm_val, g_deb, g_bril, fondo, gruppi=None):
-    """−2 Σ w log L per tutte le combinazioni (A_V, m−M); con gruppi anche le somme per gruppo."""
+def _costo(img, c, G, w, av_val, dm_val, g_deb, g_bril, fondo, gruppi=None, f_campo=0.02):
+    """−2 Σ w log L per tutte le combinazioni (A_V, m−M); con gruppi anche le somme per gruppo.
+    fondo = densità del campo (per mag²) alla posizione di ogni stella; f_campo = sua frazione."""
     righe = np.concatenate([[0.0], np.cumsum(img.sum(axis=1))])
     dm_val = np.asarray(dm_val, float)
     out = np.empty((len(av_val), len(dm_val)) if gruppi is None else (len(av_val), len(dm_val), len(gruppi)))
@@ -1004,13 +1020,32 @@ def _costo(img, c, G, w, av_val, dm_val, g_deb, g_bril, fondo, gruppi=None):
         lo = np.clip(np.round((g_bril - COEFF_AG * av - dm_val - CMD_Y0) / CMD_DY).astype(int), 0, CMD_NY)
         hi = np.clip(np.round((g_deb - COEFF_AG * av - dm_val - CMD_Y0) / CMD_DY).astype(int) + 1, 0, CMD_NY)
         Z = np.maximum(righe[hi] - righe[lo], 1e-300) * CMD_DX * CMD_DY
-        t = -2 * np.log((1 - FRAZIONE_CAMPO) * v / Z[:, None] + FRAZIONE_CAMPO * fondo) * w[None, :]
+        t = -2 * np.log((1 - f_campo) * v / Z[:, None] + f_campo * fondo[None, :]) * w[None, :]
         out[i] = t.sum(axis=1) if gruppi is None else np.add.reduceat(t, gruppi, axis=1)
     return out
 
 
+def densita_campo(c, G, c_campo, G_campo, g_deb, g_bril=4.0):
+    """Densità (per mag²) delle stelle di campo nel diagramma osservato, alla posizione delle stelle (c, G).
+    Dalla 1.8: il campo della Via Lattea non è uniforme (si addensa tra le stelle deboli e rosse) e, negli
+    ammassi giovani e lontani, i suoi resti tra i membri sembravano un ammasso vecchio (NGC 7380, IC 1805)."""
+    c1, c2 = np.percentile(c, [0.5, 99.5])
+    area = (c2 - c1 + 0.4) * max(g_deb - max(g_bril, float(np.min(G)) - 0.5), 1.0)
+    uniforme = np.full(len(c), 1.0 / area)
+    if c_campo is None or len(c_campo) < 200:
+        return uniforme
+    bx = np.arange(-1.0, 5.0 + 1e-9, 0.05)
+    by = np.arange(g_bril, g_deb + 0.1 + 1e-9, 0.1)
+    h, _, _ = np.histogram2d(c_campo, G_campo, bins=(bx, by))
+    h = gaussian_filter(h, 1.5, mode="constant")
+    h /= max(h.sum(), 1e-12) * 0.05 * 0.1
+    ix = np.clip(np.digitize(c, bx) - 1, 0, len(bx) - 2)
+    iy = np.clip(np.digitize(G, by) - 1, 0, len(by) - 2)
+    return 0.8 * h[ix, iy] + 0.2 * uniforme       # un po' di fondo uniforme: niente zeri
+
+
 def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=print, av_max=None,
-                    peso_prior=PESO_PARALLASSE, g_deb=None, g_bril=4.0):
+                    peso_prior=PESO_PARALLASSE, g_deb=None, g_bril=4.0, campo=None):
     """Cerca log età, modulo di distanza e A_V più probabili per i membri (c, G, pesi w)."""
     if len(c) < 15:
         raise ValueError("troppi pochi membri con fotometria buona per l'adattamento")
@@ -1027,8 +1062,7 @@ def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=prin
     else:
         dm_c = dm_s = None
         dm_lo, dm_hi = 8.0, 19.5
-    c1, c2 = np.percentile(c, [0.5, 99.5])
-    fondo = 1.0 / ((c2 - c1 + 0.4) * max(g_deb - max(g_bril, float(np.min(G)) - 0.5), 1.0))
+    fondo = densita_campo(c, G, *(campo if campo is not None else (None, None)), g_deb, g_bril)
     nuclei = {d: _nucleo_arrossamento(d) for d in DISPERSIONI_AV}
 
     def prior(dm_val):
@@ -1048,9 +1082,9 @@ def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=prin
     # passo grosso (al massimo 1500 stelle)
     if len(c) > 1500:
         k = rng.choice(len(c), 1500, replace=False)
-        cg, Gg, wg = c[k], G[k], w[k]
     else:
-        cg, Gg, wg = c, G, w
+        k = np.arange(len(c))
+    cg, Gg, wg, fg = c[k], G[k], w[k], fondo[k]
     eta_g = eta_tutte[::2]
     av_g = np.arange(0.0, av_max + 1e-9, 0.05)
     passo_dm = 0.05 if (dm_hi - dm_lo) / 0.05 <= 60 else 0.2
@@ -1059,16 +1093,17 @@ def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=prin
     profilo = np.full(len(eta_g), np.inf)
     for j, e in enumerate(eta_g):
         for d, im in immagini(e).items():
-            C = _costo(im, cg, Gg, wg, av_g, dm_g, g_deb, g_bril, fondo) + prior(dm_g)[None, :]
-            i, k2 = np.unravel_index(np.argmin(C), C.shape)
-            profilo[j] = min(profilo[j], C[i, k2])
-            if C[i, k2] < migliore[0]:
-                migliore = (C[i, k2], (e, av_g[i], dm_g[k2], d))
+            for fc in FRAZIONE_CAMPO:
+                C = _costo(im, cg, Gg, wg, av_g, dm_g, g_deb, g_bril, fg, f_campo=fc) + prior(dm_g)[None, :]
+                i, k2 = np.unravel_index(np.argmin(C), C.shape)
+                profilo[j] = min(profilo[j], C[i, k2])
+                if C[i, k2] < migliore[0]:
+                    migliore = (C[i, k2], (e, av_g[i], dm_g[k2], d, fc))
         if j % 10 == 0:
             avviso(f"  isocrone: {j + 1}/{len(eta_g)}")
         if len(cache) > 3:                 # in memoria solo le ultime immagini
             cache.pop(next(iter(cache)))
-    e0, av0, dm0, d0 = migliore[1]
+    e0, av0, dm0, d0, fc0 = migliore[1]
     profilo = profilo - profilo.min()
     lontane = np.abs(eta_g - e0) >= 0.5 - 1e-6
     eta_alt = float(eta_g[lontane][np.argmin(profilo[lontane])]) if lontane.any() else None
@@ -1077,7 +1112,7 @@ def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=prin
     # passo fine attorno al minimo (al massimo 4000 stelle, in 20 gruppi per il bootstrap)
     cache.clear()
     k = rng.permutation(len(c))[:4000]
-    cf, Gf, wf = c[k], G[k], w[k]
+    cf, Gf, wf, ff = c[k], G[k], w[k], fondo[k]
     n_gruppi = int(min(20, max(5, len(cf) // 15)))
     gruppi = np.linspace(0, len(cf), n_gruppi + 1).astype(int)[:-1]
     eta_f = eta_tutte[(eta_tutte >= e0 - 0.25 - 1e-6) & (eta_tutte <= e0 + 0.25 + 1e-6)]
@@ -1085,7 +1120,7 @@ def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=prin
     dm_f = np.arange(max(dm_lo, dm0 - 0.4), min(dm_hi, dm0 + 0.4) + 1e-9, 0.02)
     cubo_g = np.empty((len(eta_f), len(av_f), len(dm_f), n_gruppi))
     for j, e in enumerate(eta_f):
-        cubo_g[j] = _costo(immagini(e)[d0], cf, Gf, wf, av_f, dm_f, g_deb, g_bril, fondo, gruppi)
+        cubo_g[j] = _costo(immagini(e)[d0], cf, Gf, wf, av_f, dm_f, g_deb, g_bril, ff, gruppi, fc0)
         cache.clear()
     pr = prior(dm_f)[None, None, :]
     cubo = cubo_g.sum(axis=3) + pr
@@ -1106,7 +1141,7 @@ def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=prin
     res = dict(feh=float(feh_g), log_eta=float(eta_f[j]), av=float(av_f[i]), dm=float(dm_f[k2]),
                err_log_eta=errore(0, 0.10), err_av=errore(1, 0.05), err_dm=errore(2, 0.03),
                chi2_ridotto=float(cubo[j, i, k2] / max(wf.sum(), 1.0)), n_stelle=int(len(cf)),
-               dispersione_av=float(d0), eta_alternativa=eta_alt if ambigua else None,
+               dispersione_av=float(d0), frazione_campo=float(fc0), eta_alternativa=eta_alt if ambigua else None,
                profilo_eta=[eta_g.tolist(), [round(float(p), 2) for p in profilo]],
                bordo_eta=bool(j in (0, len(eta_f) - 1) and eta_f[j] not in (eta_tutte[0], eta_tutte[-1])))
     res["dist_pc"] = 10 ** (res["dm"] / 5 + 1)
@@ -1167,8 +1202,10 @@ def riadatta(an, griglia, feh, avviso=print, diretta=False):
     g_deb = 19.0 if tipo == "globulare" else 18.0
     if dp.get("dm") is not None:
         g_deb = min(g_deb, dp["dm"] + MG_MAX)
+    # stelle di campo della stessa richiesta Gaia (stessa finestra di parallasse), con gli stessi tagli
+    c_campo, G_campo, _ = stelle_per_adattamento(an["dati"], 1.0 - an["p"], 0.7, tipo, dp.get("dm"))
     res = adatta_isocrone(c, G, w, griglia, feh if diretta else feh_efficace(an["ammasso"], feh), an.get("dist_plx"),
-                          tipo, avviso, av_max, g_deb=g_deb)
+                          tipo, avviso, av_max, g_deb=g_deb, campo=(c_campo, G_campo))
     avviso(f"  log età {res['log_eta']:.2f} ± {res['err_log_eta']:.2f}, m−M {res['dm']:.2f} ± {res['err_dm']:.2f}, "
            f"A_V {res['av']:.2f} ± {res['err_av']:.2f}, [Fe/H] {res['feh']:+.2f}")
     res["tipo"] = an["ammasso"].get("tipo", "aperto")

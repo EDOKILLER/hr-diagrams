@@ -1,5 +1,5 @@
-Diagrammi H-R 1.7 – diagnostica della rete (2026-11-26 11:10)
-[ok] Gaia IRSA: 14 stelle in 10.4 s
+Diagrammi H-R 1.8 – diagnostica della rete (2026-11-27 10:09)
+[ok] Gaia IRSA: 14 stelle in 7.7 s
 [ERRORE] Gaia ESA: risposta inattesa: <!doctype html>
 <html lang="en">
 

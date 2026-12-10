@@ -1,4 +1,4 @@
-Diagrammi H-R 1.7 – autotest (2026-11-26 11:10)  © 2026 Edoardo Battistel
+Diagrammi H-R 1.8 – autotest (2026-11-27 10:08)  © 2026 Edoardo Battistel
 Python 3.14.4, numpy 2.3.5
 [ok] matplotlib  
 [ok] scikit-learn (HDBSCAN)  
@@ -7,12 +7,12 @@ Python 3.14.4, numpy 2.3.5
 [ok] Pillow per Tk (PIL._tkinter_finder)  
 [ok] finestra di prova con grafico e barra degli strumenti  
 [ok] icona  
-[ok] lettura isocrone formato MIST  1.1 s
+[ok] lettura isocrone formato MIST  1.3 s
 [ok] caricamento delle isocrone MIST vere  0.3 s, 15 metallicità
-[ok] membri (HDBSCAN + EM)  completezza 0.999, contaminazione 0.000, 2.2 s
-[ok] membri (solo EM)  completezza 0.999, contaminazione 0.000, 1.8 s
+[ok] membri (HDBSCAN + EM)  completezza 0.999, contaminazione 0.000, 2.3 s
+[ok] membri (solo EM)  completezza 0.999, contaminazione 0.000, 1.9 s
 [ok] distanza dalla parallasse  m−M 9.006
-[ok] adattamento isocrone  log età 9.50±0.10 (9,50), m−M 9.01 (9,00), A_V 0.30 (0,30), 11.1 s
+[ok] adattamento isocrone  log età 9.50±0.10 (9,50), m−M 9.01 (9,00), A_V 0.30 (0,30), 27.3 s
 [ok] dimensione testo (grafici al 100 % e al 200 %; PNG sempre al 100 %)  
 [ok] testi it  
 [ok] testi en  

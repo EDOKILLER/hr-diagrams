@@ -1,6 +1,18 @@
-DIAGRAMMI H-R – versione 1.7 (26 novembre 2026)
+DIAGRAMMI H-R – versione 1.8 (26 novembre 2026)
 © 2026 Edoardo Battistel
 =====================================================================
+
+Novità della 1.8
+----------------
+- Membri degli ammassi lontani: il centro dell'ammasso (moto proprio e parallasse) resta vicino ai
+  valori dei cataloghi per tutto il calcolo (entro 0,5 mas/anno e il 20 % della parallasse). Prima
+  poteva scivolare verso le stelle di fondo più lontane con lo stesso moto: per NGC 7380 i «membri»
+  erano a 0,19 mas invece di 0,33, e l'età usciva 2 miliardi di anni invece di pochi milioni.
+- Le stelle di campo rimaste tra i membri sono descritte con la distribuzione delle stelle di
+  campo vere della stessa zona (non più un fondo uniforme); l'adattamento sceglie quante sono.
+- Prova su 25 ammassi aperti: 20 concordano con almeno un catalogo entro 0,3 dex (1.7: 15).
+  Esempi: IC 1805 4 milioni di anni (1.7: 1,8 miliardi), NGC 3572 4,5 milioni (1.7: 4 miliardi).
+  Restano difficili alcuni ammassi giovani molto contaminati (NGC 7380, NGC 7067, M 18).
 
 Novità della 1.7
 ----------------

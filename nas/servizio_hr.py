@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Diagrammi H-R 1.7 – versione per il NAS (Docker): analizza TUTTI gli ammassi e si ferma.
+Diagrammi H-R 1.8 – versione per il NAS (Docker): analizza TUTTI gli ammassi e si ferma.
 © 2026 Edoardo Battistel
 
 Uso (dentro il container):  python servizio_hr.py /dati

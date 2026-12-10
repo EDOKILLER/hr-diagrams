@@ -4,7 +4,7 @@ Diagrammi H-R – scarica sul PC le stelle Gaia e i valori di letteratura di alc
 con le stesse impostazioni del NAS, per provare la versione nuova su dati veri.
 © 2026 Edoardo Battistel
 
-Uso:  cd ~/Claude/Astropy/programma_diagrammi_hr/versione_1.6/nas
+Uso:  cd ~/Claude/Astropy/programma_diagrammi_hr/versione_1.7/nas
       python3 scarica_prova.py
 Scrive in ~/.diagrammi_hr (gaia/, letteratura/) e ~/.diagrammi_hr/prova_ammassi.json.
 """
@@ -25,6 +25,8 @@ NOMI = [
     "NGC 7789", "NGC 7654", "NGC 7243", "IC 2714", "NGC 2682",
 ]
 
+if len(sys.argv) > 1:          # nomi dalla riga di comando: python3 scarica_prova.py "NGC 7380" "IC 1805"
+    NOMI = sys.argv[1:]
 elenco = S.elenco_ammassi(str(Path(__file__).resolve().parent))
 pronti = []
 for nome in NOMI:
@@ -44,5 +46,8 @@ for nome in NOMI:
         print(f"{nome}: ERRORE {e}")
 M.CARTELLA_DATI.mkdir(parents=True, exist_ok=True)
 uscita = M.CARTELLA_DATI / "prova_ammassi.json"
+if uscita.exists():           # aggiunge agli ammassi già scaricati
+    vecchi = [a for a in json.loads(uscita.read_text(encoding="utf-8")) if a["chiave"] not in {b["chiave"] for b in pronti}]
+    pronti = vecchi + pronti
 uscita.write_text(json.dumps(pronti, ensure_ascii=False, indent=1), encoding="utf-8")
 print(f"\nFatto: {len(pronti)} ammassi pronti. Elenco in {uscita}")

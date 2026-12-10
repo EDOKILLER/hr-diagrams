@@ -1,6 +1,22 @@
-DIAGRAMMI H-R – versione 1.6 (25 novembre 2026)
+DIAGRAMMI H-R – versione 1.7 (26 novembre 2026)
 © 2026 Edoardo Battistel
 =====================================================================
+
+Novità della 1.7
+----------------
+- Adattamento delle isocrone rifatto (verosimiglianza). Prima contava solo quanto ogni stella dista
+  dall'isocrona: un'isocrona giovane, con la sequenza principale lunga e le anse che attraversano
+  il diagramma, «copriva» sempre tutte le stelle e vinceva anche quando prevedeva stelle dove non
+  ce ne sono. Ora ogni tratto dell'isocrona prevede un numero di stelle (funzione di massa di
+  Kroupa, 30 % di binarie, polvere che varia dentro l'ammasso) e le parti vuote costano.
+  Prova su 10 ammassi sbagliati nel giro NAS 1.6: 7 ora concordano con almeno un catalogo entro
+  0,3 dex (prima 1). Esempio NGC 6802: 708 milioni di anni (catalogo 661; la 1.6 diceva 2 milioni).
+  Ammassi già giusti: uguali o più vicini alla letteratura (M 67 4,5 miliardi di anni, letteratura 4,3;
+  Pleiadi 141 milioni, prima 178); M 35 200 milioni (prima 141, letteratura 150–160).
+- Nuova riga «Estinzione differenziale ΔA_V» nella scheda.
+- Nuovo avviso «un'età molto diversa va quasi altrettanto bene» (con l'età alternativa).
+- Estinzione massima cercata per gli aperti: A_V 4 (prima 3).
+- Scheda PDF di 3 pagine: le note sul metodo sono passate nella terza.
 
 Novità della 1.6
 ----------------

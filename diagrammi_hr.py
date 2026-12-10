@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Diagrammi H-R (versione 1.6) – finestra e comandi
+Diagrammi H-R (versione 1.7) – finestra e comandi
 © 2026 Edoardo Battistel
 
 Uso:
@@ -636,7 +636,7 @@ def avvia_finestra():
             righe += ["", self._t("letteratura")]
             righe += [f"  {a}:\n      {b}" for a, b in M.righe_letteratura(an, L)]
             righe += ["", f"{self._t('fonte_dati')}: {an.get('fonte')} · {an['membri']['metodo']}",
-                      self._t("nota_isocrone"), self._t("nota_estinzione"),
+                      *M.note_metodo(an["ammasso"], L),
                       "", f"{self._t('data_analisi')} {an['data']} · Diagrammi H-R {VERSIONE} · {M.FIRMA}"]
             self.txt_ris.configure(state="normal")
             self.txt_ris.delete("1.0", "end")

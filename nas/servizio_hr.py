@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Diagrammi H-R 1.6 – versione per il NAS (Docker): analizza TUTTI gli ammassi e si ferma.
+Diagrammi H-R 1.7 – versione per il NAS (Docker): analizza TUTTI gli ammassi e si ferma.
 © 2026 Edoardo Battistel
 
 Uso (dentro il container):  python servizio_hr.py /dati
@@ -42,7 +42,8 @@ PAUSA_TRA_AMMASSI = 2.0      # secondi: per non affollare gli archivi
 ATTESE_RETE = (5, 10, 20, 30, 30, 30)   # minuti di attesa tra un tentativo e l'altro se Gaia non risponde
 LINGUA = "en"                # schede e riepilogo sempre in inglese
 NOME_RIEPILOGO = "00_summary.pdf"
-NOTE = {"eta_max": "age at limit", "eta_min": "age at limit", "av_max": "A_V at limit", "dm_bordo": "distance at edge"}
+NOTE = {"eta_max": "age at limit", "eta_min": "age at limit", "av_max": "A_V at limit", "dm_bordo": "distance at edge",
+        "eta_ambigua": "age ambiguous"}
 MIN_MEMBRI = 30
 
 
@@ -179,9 +180,10 @@ def scrivi_riepilogo(percorso, stato, lingua=LINGUA):
                  "CG20 / HR23 = log age from Cantat-Gaudin et al. 2020 / Hunt & Reffert 2023 (open clusters only).\n"
                  "Globular clusters: [M/H] = [Fe/H] + 0.25 for α-enhancement; the most metal-poor ones may stay at the age limit.\n"
                  "Notes: «age at limit» = best age at the edge of the searched range (6.0 or 10.15 in log age);\n"
-                 "«A_V at limit» = extinction at the maximum searched; «distance at edge» = at the edge of the parallax range.\n"
+                 "«A_V at limit» = extinction at the maximum searched; «distance at edge» = at the edge of the parallax range;\n"
+                 "«age ambiguous» = an age at least 0.5 dex different fits almost as well (given on the sheet).\n"
                  "These results should be checked by eye on the cluster sheet.\n\n" +
-                 M.T("en", "nota_isocrone") + "\n" + M.T("en", "nota_estinzione") + "\n" + M.T("en", "nota_colori"))
+                 M.T("en", "nota_isocrone") + "\n" + M.T("en", "nota_metodo") + "\n" + M.T("en", "nota_estinzione") + "\n" + M.T("en", "nota_colori"))
         import textwrap
         testo = "\n".join(textwrap.fill(r, 135) if r else "" for r in testo.split("\n"))
         fig.text(0.06, 0.82, testo, color=TESTO_CHIARO, fontsize=10.5, va="top")

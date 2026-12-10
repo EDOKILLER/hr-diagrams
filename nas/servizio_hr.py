@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Diagrammi H-R 1.9 – versione per il NAS (Docker): analizza TUTTI gli ammassi e si ferma.
+Diagrammi H-R 2.0 – versione per il NAS (Docker): analizza TUTTI gli ammassi e si ferma.
 © 2026 Edoardo Battistel
 
 Uso (dentro il container):  python servizio_hr.py /dati
@@ -43,7 +43,8 @@ ATTESE_RETE = (5, 10, 20, 30, 30, 30)   # minuti di attesa tra un tentativo e l'
 LINGUA = "en"                # schede e riepilogo sempre in inglese
 NOME_RIEPILOGO = "00_summary.pdf"
 NOTE = {"eta_max": "age at limit", "eta_min": "age at limit", "av_max": "A_V at limit", "dm_bordo": "distance at edge",
-        "eta_ambigua": "age ambiguous"}
+        "eta_ambigua": "age ambiguous",
+        "campo_alto": "many field stars"}
 MIN_MEMBRI = 30
 
 
@@ -108,7 +109,7 @@ def elenco_ammassi(cartella_programma):
         a = dict(chiave=re.sub(r"[^a-z0-9]+", "_", r["nome"].lower()), id=nome_leggibile(r["nome"]),
                  it=nome, en=nome, ra=ra, dec=dec,
                  raggio=round(raggio, 3), tipo="globulare" if globulare else "aperto",
-                 feh=-1.5 if globulare else 0.0, dal_catalogo=True)
+                 feh=-1.5 if globulare else 0.0, feh_ignota=globulare, dal_catalogo=True)
         elenco.append(a)
     return elenco
 
@@ -178,10 +179,11 @@ def scrivi_riepilogo(percorso, stato, lingua=LINGUA):
                  "Not analysed: " + "; ".join(f"{k} {v}" for k, v in sorted(motivi.items(), key=lambda x: -x[1])) +
                  "\n\nEach analysed cluster has its own PDF sheet in this folder (CMD, members, comparison with the literature).\n"
                  "CG20 / HR23 = log age from Cantat-Gaudin et al. 2020 / Hunt & Reffert 2023 (open clusters only).\n"
-                 "Globular clusters: α-enhanced MIST v2.5 isochrones ([α/Fe] = +0.4); the most metal-poor ones may stay at the age limit.\n"
+                 "Globular clusters: α-enhanced MIST v2.5 isochrones ([α/Fe] = +0.4); [Fe/H] and reference distance from Harris (1996, 1997 rev.).\n"
                  "Notes: «age at limit» = best age at the edge of the searched range (6.0 or 10.15 in log age);\n"
                  "«A_V at limit» = extinction at the maximum searched; «distance at edge» = at the edge of the parallax range;\n"
-                 "«age ambiguous» = an age at least 0.5 dex different fits almost as well (given on the sheet).\n"
+                 "«age ambiguous» = an age at least 0.5 dex different fits almost as well (given on the sheet);\n"
+                 "«many field stars» = about half of the members look like field stars: age less reliable.\n"
                  "These results should be checked by eye on the cluster sheet.\n\n" +
                  M.T("en", "nota_isocrone") + "\n" + M.T("en", "nota_metodo") + "\n" + M.T("en", "nota_estinzione") + "\n" + M.T("en", "nota_colori"))
         import textwrap

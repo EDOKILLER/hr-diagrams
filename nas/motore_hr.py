@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Diagrammi H-R – motore di calcolo (versione 1.9)
+Diagrammi H-R – motore di calcolo (versione 2.0)
 © 2026 Edoardo Battistel
 
 Per un ammasso stellare:
@@ -52,7 +52,7 @@ try:
 except Exception:  # pragma: no cover
     HA_MPL = False
 
-VERSIONE = "1.9"
+VERSIONE = "2.0"
 FIRMA = "© 2026 Edoardo Battistel"
 UA = f"DiagrammiHR/{VERSIONE} (Python urllib)"
 
@@ -142,6 +142,7 @@ TESTI = {
         "nota_metodo": "Adattamento per verosimiglianza: ogni tratto dell'isocrona prevede un numero di stelle "
                        "(funzione di massa di Kroupa 2001, 30 % di binarie, estinzione differenziale).",
         "dispersione_av": "Estinzione differenziale ΔA_V",
+        "feh_adattata": "dall'adattamento",
         "vedi_note": "Metodo e riferimenti: pagina 3.", "titolo_note": "metodo e riferimenti",
         "nota_isocrone": "Isocrone MIST v1.2 (Choi et al. 2016; Dotter 2016), v/v_crit = 0,4, bande Gaia EDR3.",
         "data_analisi": "Analisi del", "stella": "Stella", "clic_stella": "Fai clic su una stella del diagramma "
@@ -162,12 +163,13 @@ TESTI = {
         "nota_lett": "Valori di letteratura dallo specchio VizieR di Harvard.",
         "lett_globulari": "Cantat-Gaudin 2020 e Hunt & Reffert 2023 sono cataloghi di ammassi aperti: per i "
                           "globulari non danno età affidabili (non mostrate).",
-        "nota_alfa": "Globulari: isocrone MIST v2.5 arricchite in elementi α, [α/Fe] = +0,4 (Dotter et al. 2026); "
-                     "per i più poveri di metalli l'età può restare al limite massimo.",
+        "nota_alfa": "Globulari: isocrone MIST v2.5 arricchite in elementi α, [α/Fe] = +0,4 (Dotter et al. 2026; "
+                     "[Fe/H] −2,25 interpolata); [Fe/H] e distanza di confronto dal catalogo di Harris (1996, rev. 1997).",
         "dubbio": "Da verificare", "eta_max": "età al limite massimo (14 miliardi di anni)",
         "eta_min": "età al limite minimo (1 milione di anni)", "av_max": "estinzione al limite massimo",
         "dm_bordo": "distanza al bordo dell'intervallo della parallasse",
         "eta_ambigua": "un'età molto diversa va quasi altrettanto bene",
+        "campo_alto": "molte stelle di campo tra i membri: età meno affidabile",
         "colori_incerti": "Membri con colori incerti (affollamento)",
         "nota_colori": "Esclusi dall'adattamento i membri con colori BP−RP contaminati (C*, Riello et al. 2021).",
     },
@@ -195,6 +197,7 @@ TESTI = {
         "nota_metodo": "Maximum-likelihood fit: each part of the isochrone predicts a number of stars "
                        "(Kroupa 2001 mass function, 30 % binaries, differential extinction).",
         "dispersione_av": "Differential extinction ΔA_V",
+        "feh_adattata": "from the fit",
         "vedi_note": "Method and references: page 3.", "titolo_note": "method and references",
         "nota_isocrone": "MIST v1.2 isochrones (Choi et al. 2016; Dotter 2016), v/v_crit = 0.4, Gaia EDR3 bands.",
         "data_analisi": "Analysis of", "stella": "Star", "clic_stella": "Click a star in the diagram "
@@ -215,12 +218,13 @@ TESTI = {
         "nota_lett": "Literature values from the Harvard VizieR mirror.",
         "lett_globulari": "Cantat-Gaudin 2020 and Hunt & Reffert 2023 are open-cluster catalogues: they do not give "
                           "reliable ages for globular clusters (not shown).",
-        "nota_alfa": "Globular clusters: α-enhanced MIST v2.5 isochrones, [α/Fe] = +0.4 (Dotter et al. 2026); "
-                     "for the most metal-poor ones the age may stay at the upper limit.",
+        "nota_alfa": "Globular clusters: α-enhanced MIST v2.5 isochrones, [α/Fe] = +0.4 (Dotter et al. 2026; "
+                     "[Fe/H] = −2.25 interpolated); [Fe/H] and reference distance from the Harris catalogue (1996, 1997 rev.).",
         "dubbio": "To be checked", "eta_max": "age at the upper limit (14 billion years)",
         "eta_min": "age at the lower limit (1 million years)", "av_max": "extinction at the upper limit",
         "dm_bordo": "distance at the edge of the parallax range",
         "eta_ambigua": "a very different age fits almost as well",
+        "campo_alto": "many field stars among the members: age less reliable",
         "colori_incerti": "Members with uncertain colours (crowding)",
         "nota_colori": "Members with contaminated BP−RP colours excluded from the fit (C*, Riello et al. 2021).",
     },
@@ -864,6 +868,40 @@ def griglia_alfa():
     return _griglia_alfa
 
 
+NOME_HARRIS = "harris_globulari.csv"
+_harris = None
+
+
+def dati_harris(amm):
+    """[Fe/H], E(B−V) e distanza (kpc) del globulare dal catalogo di Harris (1996, rev. 1997; VizieR VII/202),
+    distribuito con il programma. Ricerca per nome e, se non basta, per posizione (entro 5′). None se assente."""
+    global _harris
+    if _harris is None:
+        _harris = []
+        for p in (Path(getattr(sys, "_MEIPASS", "")) / NOME_HARRIS, Path(__file__).resolve().parent / NOME_HARRIS):
+            if p.is_file():
+                righe = [r for r in p.read_text(encoding="utf-8").splitlines() if r and not r.startswith("#")]
+                for r in list(csv.DictReader(righe)):
+                    _harris.append(r)
+                break
+    nomi = {_nome_normale(n) for n in str(amm.get("id", "")).split(";") if n.strip()}
+    trovato = next((r for r in _harris if _nome_normale(r["id"]) in nomi or (r["nome"] and _nome_normale(r["nome"]) in nomi)),
+                   None)
+    if trovato is None and amm.get("ra") is not None:
+        def sep(r):
+            d1, d2 = math.radians(amm["dec"]), math.radians(float(r["dec"]))
+            x = (math.sin(d1) * math.sin(d2) + math.cos(d1) * math.cos(d2) *
+                 math.cos(math.radians(amm["ra"] - float(r["ra"]))))
+            return math.degrees(math.acos(max(-1.0, min(1.0, x))))
+        vicini = sorted(_harris, key=sep)
+        if vicini and sep(vicini[0]) < 5 / 60:
+            trovato = vicini[0]
+    if trovato is None:
+        return None
+    num = lambda x: float(x) if x not in ("", None) else None
+    return dict(id=trovato["id"], feh=num(trovato["feh"]), ebv=num(trovato["ebv"]), dist_kpc=num(trovato["rsun"]))
+
+
 def griglia_per(an, griglia):
     """La griglia di isocrone adatta all'ammasso: α-arricchita per i globulari, se disponibile."""
     if an and an.get("ammasso", {}).get("tipo") == "globulare" and griglia_alfa() is not None:
@@ -1127,7 +1165,8 @@ def densita_campo(c, G, c_campo, G_campo, g_deb, g_bril=4.0):
 
 
 def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=print, av_max=None,
-                    peso_prior=PESO_PARALLASSE, g_deb=None, g_bril=4.0, campo=None, av_atteso=None):
+                    peso_prior=PESO_PARALLASSE, g_deb=None, g_bril=4.0, campo=None, av_atteso=None,
+                    feh_libera=False):
     """Cerca log età, modulo di distanza e A_V più probabili per i membri (c, G, pesi w)."""
     if len(c) < 15:
         raise ValueError("troppi pochi membri con fotometria buona per l'adattamento")
@@ -1161,12 +1200,13 @@ def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=prin
 
     cache = {}
 
-    def immagini(e):
-        if e not in cache:
-            base = immagine_isocrona(griglia, feh_g, e)
-            cache[e] = {d: (base if k is None else np.clip(fftconvolve(base, k, mode="same"), 0, None))
-                        for d, k in nuclei.items()}
-        return cache[e]
+    def immagini(e, f=None):
+        chiave = (feh_g if f is None else f, e)
+        if chiave not in cache:
+            base = immagine_isocrona(griglia, chiave[0], e)
+            cache[chiave] = {d: (base if k is None else np.clip(fftconvolve(base, k, mode="same"), 0, None))
+                             for d, k in nuclei.items()}
+        return cache[chiave]
 
     # passo grosso (al massimo 1500 stelle)
     if len(c) > 1500:
@@ -1181,20 +1221,23 @@ def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=prin
     migliore = (np.inf, None)
     profilo = np.full(len(eta_g), np.inf)
     intr_g = _intrinseci(cg, Gg, av_g)
+    # metallicità: quella data o (globulari senza [Fe/H] nota, dalla 2.0) tutte quelle della griglia
+    feh_prova = list(griglia.feh_valori) if feh_libera else [feh_g]
     for j, e in enumerate(eta_g):
-        for d, im in immagini(e).items():
-            for fc in FRAZIONE_CAMPO:
-                C = (_costo(im, cg, Gg, wg, av_g, dm_g, g_deb, g_bril, fg, f_campo=fc, intr=intr_g) + prior(dm_g)[None, :]
-                     + prior_av(av_g)[:, None])
-                i, k2 = np.unravel_index(np.argmin(C), C.shape)
-                profilo[j] = min(profilo[j], C[i, k2])
-                if C[i, k2] < migliore[0]:
-                    migliore = (C[i, k2], (e, av_g[i], dm_g[k2], d, fc))
+        for f in feh_prova:
+            for d, im in immagini(e, f).items():
+                for fc in FRAZIONE_CAMPO:
+                    C = (_costo(im, cg, Gg, wg, av_g, dm_g, g_deb, g_bril, fg, f_campo=fc, intr=intr_g)
+                         + prior(dm_g)[None, :] + prior_av(av_g)[:, None])
+                    i, k2 = np.unravel_index(np.argmin(C), C.shape)
+                    profilo[j] = min(profilo[j], C[i, k2])
+                    if C[i, k2] < migliore[0]:
+                        migliore = (C[i, k2], (e, av_g[i], dm_g[k2], d, fc, f))
+            while len(cache) > 3:          # in memoria solo le ultime immagini
+                cache.pop(next(iter(cache)))
         if j % 10 == 0:
             avviso(f"  isocrone: {j + 1}/{len(eta_g)}")
-        if len(cache) > 3:                 # in memoria solo le ultime immagini
-            cache.pop(next(iter(cache)))
-    e0, av0, dm0, d0, fc0 = migliore[1]
+    e0, av0, dm0, d0, fc0, feh_g = migliore[1]
     profilo = profilo - profilo.min()
     lontane = np.abs(eta_g - e0) >= 0.5 - 1e-6
     eta_alt = float(eta_g[lontane][np.argmin(profilo[lontane])]) if lontane.any() else None
@@ -1233,7 +1276,7 @@ def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=prin
     res = dict(feh=float(feh_g), log_eta=float(eta_f[j]), av=float(av_f[i]), dm=float(dm_f[k2]),
                err_log_eta=errore(0, 0.10), err_av=errore(1, 0.05), err_dm=errore(2, 0.03),
                chi2_ridotto=float(cubo[j, i, k2] / max(wf.sum(), 1.0)), n_stelle=int(len(cf)),
-               dispersione_av=float(d0), frazione_campo=float(fc0), eta_alternativa=eta_alt if ambigua else None,
+               dispersione_av=float(d0), frazione_campo=float(fc0), feh_adattata=bool(feh_libera), eta_alternativa=eta_alt if ambigua else None,
                profilo_eta=[eta_g.tolist(), [round(float(p), 2) for p in profilo]],
                bordo_eta=bool(j in (0, len(eta_f) - 1) and eta_f[j] not in (eta_tutte[0], eta_tutte[-1])))
     res["dist_pc"] = 10 ** (res["dm"] / 5 + 1)
@@ -1249,6 +1292,8 @@ def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=prin
         dubbi.append("dm_bordo")
     if ambigua:
         dubbi.append("eta_ambigua")
+    if fc0 >= max(FRAZIONE_CAMPO) - 1e-9 and tipo == "aperto":
+        dubbi.append("campo_alto")          # 2.0: circa metà dei «membri» sembra campo → età meno sicura
     res["dubbi"] = dubbi
     return res
 
@@ -1305,12 +1350,26 @@ def riadatta(an, griglia, feh, avviso=print, diretta=False):
     av_atteso = None
     if tipo == "aperto" and av_lett:
         av_atteso = (float(np.mean(av_lett)), max(0.4, float(np.ptp(av_lett))))
-    res = adatta_isocrone(c, G, w, griglia, feh if diretta else feh_efficace(an["ammasso"], feh, griglia), an.get("dist_plx"),
+    dist = an.get("dist_plx")
+    harris = dati_harris(an["ammasso"]) if tipo == "globulare" else None
+    if harris:
+        # 2.0: [Fe/H] di Harris per i globulari senza metallicità nota (sul NAS prima tutti −1,5), e distanza
+        # di Harris combinata con quella della parallasse (σ 0,1 mag): la parallasse dei globulari lontani
+        # è debole e le distanze uscivano troppo grandi (M 13 8,1 invece di ~7,4 kpc → età troppo giovani)
+        if harris.get("feh") is not None and an["ammasso"].get("feh_ignota") and not diretta:
+            feh = harris["feh"]
+        if harris.get("dist_kpc") and dist and dist.get("dm") is not None:
+            dm_h, s_h = 5 * math.log10(harris["dist_kpc"] * 1000) - 5, 0.1
+            s_p = max(dist["dm_err"], 0.03)
+            pes = (1 / s_p ** 2, 1 / s_h ** 2)
+            dist = dict(dist, dm=(dist["dm"] * pes[0] + dm_h * pes[1]) / sum(pes), dm_err=1 / math.sqrt(sum(pes)))
+    res = adatta_isocrone(c, G, w, griglia, feh if diretta else feh_efficace(an["ammasso"], feh, griglia), dist,
                           tipo, avviso, av_max, g_deb=g_deb, campo=(c_campo, G_campo),
                           av_atteso=av_atteso)
     avviso(f"  log età {res['log_eta']:.2f} ± {res['err_log_eta']:.2f}, m−M {res['dm']:.2f} ± {res['err_dm']:.2f}, "
            f"A_V {res['av']:.2f} ± {res['err_av']:.2f}, [Fe/H] {res['feh']:+.2f}")
     res["tipo"] = an["ammasso"].get("tipo", "aperto")
+    res["harris"] = harris
     return res
 
 
@@ -1369,7 +1428,10 @@ def righe_risultati(an, lingua, valori=None):
             etichetta_feh += " ([α/Fe] = +0.4)" if griglia_alfa() is not None else ""
             if griglia_alfa() is None:
                 etichetta_feh = etichetta_feh.replace("[Fe/H]", "[M/H] (α)")
-        r.append((etichetta_feh, f"{v['feh']:+.2f}".replace(".", "," if lingua == "it" else ".")))
+        valore_feh = f"{v['feh']:+.2f}".replace(".", "," if lingua == "it" else ".")
+        if v.get("feh_adattata"):
+            valore_feh += " (" + T(lingua, "feh_adattata") + ")"
+        r.append((etichetta_feh, valore_feh))
         if v.get("dubbi"):
             testi = []
             for d in v["dubbi"]:

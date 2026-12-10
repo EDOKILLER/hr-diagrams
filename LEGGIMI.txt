@@ -1,6 +1,18 @@
-DIAGRAMMI H-R – versione 1.9 (28 novembre 2026)
+DIAGRAMMI H-R – versione 2.0 (29 novembre 2026)
 © 2026 Edoardo Battistel
 =====================================================================
+
+Novità della 2.0
+----------------
+- Globulari: metallicità e distanza dal catalogo di Harris (1996, revisione 1997), incluso nel
+  programma (harris_globulari.csv, 147 globulari). Sul NAS prima tutti i globulari usavano
+  [Fe/H] = −1,5; la distanza di Harris si combina con quella della parallasse, che per i
+  globulari lontani è debole (le distanze uscivano troppo grandi e le età troppo giovani).
+- Isocrone α a [Fe/H] −2,25 (interpolate tra −2,0 e −2,5 lungo le stesse fasi evolutive):
+  M 92 ora 12,6 miliardi di anni (prima al limite). M 13, M 92 e NGC 6397: tutti 12,6 miliardi.
+- Ammassi giovani: nuovo avviso «molte stelle di campo tra i membri: età meno affidabile»
+  quando circa metà dei membri sembra stelle di campo. Provate e scartate due correzioni
+  (solo membri con probabilità ≥ 0,9; solo stelle brillanti): peggioravano gli ammassi giusti.
 
 Novità della 1.9
 ----------------

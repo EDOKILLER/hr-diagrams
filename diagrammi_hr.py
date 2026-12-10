@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Diagrammi H-R (versione 1.9) – finestra e comandi
+Diagrammi H-R (versione 2.0) – finestra e comandi
 © 2026 Edoardo Battistel
 
 Uso:
@@ -923,8 +923,11 @@ def autotest():
         prova("lettura tabelle VizieR", v["log_eta"] == 7.89 and v["dist_pc"] == 135 and v["nome"] == "Melotte_22")
     ga = M.griglia_alfa()
     prova("isocrone α dei globulari (MIST v2.5, nel programma)",
-          ga is not None and len(ga.feh_valori) == 8 and ga.offset_colore == 0.0,
+          ga is not None and len(ga.feh_valori) >= 9 and ga.offset_colore == 0.0,
           f"{len(ga.dati)} isocrone, [Fe/H] {ga.feh_valori[0]:+.2f}…{ga.feh_valori[-1]:+.2f}" if ga else "file mancante")
+    h = M.dati_harris({"id": "NGC 6341", "ra": 259.28, "dec": 43.14})
+    prova("catalogo dei globulari di Harris (nel programma)", bool(h) and abs(h["feh"] + 2.29) < 0.01,
+          f"M 92: [Fe/H] {h['feh']}, {h['dist_kpc']} kpc" if h else "file mancante")
     c0 = np.array([0.0, 1.0]); c, G = M.arrossa(c0, np.zeros(2), 1.0); x0, _ = M.togli_arrossamento(c, G, 1.0)
     prova("estinzione dipendente dal colore", abs(c[0] - c0[0] - 0.527) < 0.01 and np.allclose(x0, c0, atol=1e-3),
           f"E(BP−RP)/A_V stella calda {c[0] - c0[0]:.3f}, arancione {c[1] - c0[1]:.3f}")

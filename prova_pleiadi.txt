@@ -1,0 +1,26 @@
+
+=== Pleiadi (M 45) ===
+Letteratura…
+Gaia DR3…
+Membri…
+  HDBSCAN: 3 gruppi, scelto quello con 1029 stelle
+  994 membri (p ≥ 0,5) su 3128 stelle
+Isocrone…
+  isocrone: 1/43
+  isocrone: 11/43
+  isocrone: 21/43
+  isocrone: 31/43
+  isocrone: 41/43
+  log età 7.55 ± 0.10, m−M 5.66 ± 0.03, A_V 0.44 ± 0.06, [Fe/H] +0.00
+  Età: 35,5 (28–45) milioni di anni
+  log età [anni]: 7,55 ± 0,10
+  Distanza: 135 pc ± 2  (442 anni luce)
+  Modulo di distanza: 5,66 ± 0,03
+  Estinzione A_V: 0,44 ± 0,06
+  Metallicità [Fe/H]: +0,00
+  Membri: 994 / 3128
+  μα*, μδ: 19,91, -45,39 mas/a
+  Parallasse [mas]: 7,384 ± 0,015
+  Cantat-Gaudin et al. 2020: 77,6 milioni di anni; A_V 0,18; 128 pc  (Melotte_22)
+  Hunt & Reffert 2023: non trovato
+  risultati in /home/edo/Scrivania/Astronomia/Diagrammi_HR/pleiadi

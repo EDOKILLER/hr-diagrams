@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Diagrammi H-R (versione 1.0) – finestra e comandi
+Diagrammi H-R (versione 1.1) – finestra e comandi
 © 2026 Edoardo Battistel
 
 Uso:
@@ -34,6 +34,9 @@ import motore_hr as M
 VERSIONE = M.VERSIONE
 FILE_IMPOSTAZIONI = M.CARTELLA_DATI / "impostazioni.json"
 LINGUE = [("it", "Italiano"), ("en", "English")]
+SCALE = [1.0, 1.25, 1.5, 1.75, 2.0]          # tendina «Dimensione testo»
+SCALA_PREDEFINITA = 1.5
+URL_GUIDA = "https://claude.ai/artifact/NjaYbQ7neeRGSBEYDgfXdt"   # documento «come leggere i risultati»
 
 
 def risorsa(nome):
@@ -86,6 +89,10 @@ def avvia_finestra():
             self.root = root
             self.imp = leggi_impostazioni()
             self.lingua = self.imp.get("lingua", "it")
+            self.scala = float(self.imp.get("scala", SCALA_PREDEFINITA))
+            if self.scala not in SCALE:
+                self.scala = SCALA_PREDEFINITA
+            M.SCALA_TESTO = self.scala
             self.griglia = None
             self.an = None
             self.valori = None
@@ -99,29 +106,56 @@ def avvia_finestra():
             self._costruisci()
             self.applica_lingua()
             root.after(100, self._leggi_coda)
+            self._griglia_evento = threading.Event()
             if M.griglia_pronta():
-                self._in_thread(self._lavoro_carica_griglia)
+                threading.Thread(target=self._lavoro_carica_griglia, daemon=True).start()
+            else:
+                self._griglia_evento.set()
 
         # ---------------------------------------------------------- aspetto
         def _stile(self):
-            for nome in ("TkDefaultFont", "TkTextFont", "TkMenuFont", "TkHeadingFont"):
-                try:
-                    tkfont.nametofont(nome).configure(size=13)
-                except tk.TclError:
-                    pass
-            self.font_titolo = tkfont.Font(size=15, weight="bold")
-            self.font_mono = tkfont.Font(family="DejaVu Sans Mono", size=12)
+            self.font_titolo = tkfont.Font(name="FontTitoloHR", weight="bold")
+            self.font_grande = tkfont.Font(name="FontGrandeHR", weight="bold")
+            self.font_mono = tkfont.Font(name="FontMonoHR", family="DejaVu Sans Mono")
             st = ttk.Style()
             try:
                 st.theme_use("clam")
             except tk.TclError:
                 pass
-            st.configure(".", font=("TkDefaultFont", 13))
-            st.configure("TButton", padding=(10, 6))
-            st.configure("Grande.TButton", font=("TkDefaultFont", 14, "bold"), padding=(14, 8))
-            st.configure("TNotebook.Tab", padding=(16, 6), font=("TkDefaultFont", 13))
+            st.configure(".", font="TkDefaultFont")
+            st.configure("Grande.TButton", font=self.font_grande)
+            st.configure("Ripristina.TButton", font=self.font_grande, foreground="#ffffff", background="#1d4ed8")
+            st.map("Ripristina.TButton", background=[("active", "#2563eb"), ("disabled", "#9ca3af")])
+            st.configure("TNotebook.Tab", font="TkDefaultFont")
             st.configure("Titolo.TLabel", font=self.font_titolo)
-            self.root.option_add("*TCombobox*Listbox.font", ("TkDefaultFont", 13))
+            self.root.option_add("*TCombobox*Listbox.font", "TkDefaultFont")
+            self._applica_dimensioni()
+
+        def _applica_dimensioni(self):
+            """Dimensione dei testi della finestra (tendina «Dimensione testo»)."""
+            base = int(round(11 * self.scala))
+            for nome in ("TkDefaultFont", "TkTextFont", "TkMenuFont", "TkHeadingFont", "TkFixedFont",
+                         "TkCaptionFont", "TkSmallCaptionFont", "TkIconFont", "TkTooltipFont"):
+                try:
+                    tkfont.nametofont(nome).configure(size=base)
+                except tk.TclError:
+                    pass
+            self.font_titolo.configure(size=int(round(base * 1.2)))
+            self.font_grande.configure(size=int(round(base * 1.1)))
+            self.font_mono.configure(size=base - 1)
+            st = ttk.Style()
+            p = int(round(6 * self.scala))
+            st.configure("TButton", padding=(p + 4, p))
+            st.configure("Grande.TButton", padding=(p + 8, p + 2))
+            st.configure("Ripristina.TButton", padding=(p + 8, p + 2))
+            st.configure("TNotebook.Tab", padding=(p * 2 + 4, p))
+            st.configure("TCombobox", arrowsize=int(14 * self.scala))
+            st.configure("TCheckbutton", indicatorsize=int(14 * self.scala))
+            for _, sc, _ in getattr(self, "cursori", {}).values():
+                sc.configure(width=int(16 * self.scala), sliderlength=int(26 * self.scala))
+            if getattr(self, "sc_soglia", None) is not None:
+                self.sc_soglia.configure(width=int(16 * self.scala), sliderlength=int(26 * self.scala))
+            M.SCALA_TESTO = self.scala
 
         def _t(self, chiave):
             return M.T(self.lingua, chiave)
@@ -150,6 +184,13 @@ def avvia_finestra():
             self.cb_lingua.pack(side="right")
             self.cb_lingua.bind("<<ComboboxSelected>>", lambda e: self._cambia_lingua())
             self._lab(ttk.Label(alto), "lingua").pack(side="right", padx=6)
+            self.var_scala = tk.StringVar(value=f"{int(self.scala * 100)} %")
+            self.cb_scala = ttk.Combobox(alto, textvariable=self.var_scala, state="readonly", width=6,
+                                         values=[f"{int(v * 100)} %" for v in SCALE])
+            self.cb_scala.pack(side="right", padx=(0, 16))
+            self.cb_scala.bind("<<ComboboxSelected>>", lambda e: self._cambia_scala())
+            self._lab(ttk.Label(alto), "dim_testo").pack(side="right", padx=6)
+            self._lab(ttk.Button(alto, command=self.apri_guida), "guida").pack(side="right", padx=(0, 16))
 
             # riga per un ammasso qualunque (coordinate)
             self.fr_altro = ttk.Frame(r, padding=(10, 0, 10, 6))
@@ -161,7 +202,7 @@ def avvia_finestra():
             for chiave, var, larg in (("nome", self.var_nome, 16), ("ra", self.var_ra, 9), ("dec", self.var_dec, 9),
                                       ("raggio", self.var_raggio, 6)):
                 self._lab(ttk.Label(self.fr_altro), chiave).pack(side="left", padx=(8, 4))
-                ttk.Entry(self.fr_altro, textvariable=var, width=larg, font=("TkDefaultFont", 13)).pack(side="left")
+                ttk.Entry(self.fr_altro, textvariable=var, width=larg, font="TkDefaultFont").pack(side="left")
             self.cb_tipo = ttk.Combobox(self.fr_altro, textvariable=self.var_tipo, state="readonly", width=18)
             self.cb_tipo.pack(side="left", padx=10)
 
@@ -219,7 +260,8 @@ def avvia_finestra():
                 val.pack(side="right")
                 var = tk.DoubleVar(value=da)
                 sc = tk.Scale(fr, from_=da, to=a, resolution=passo, orient="horizontal", variable=var, showvalue=False,
-                              width=22, sliderlength=34, command=lambda _v, k=chiave: self._cursore_mosso(k))
+                              width=int(16 * self.scala), sliderlength=int(26 * self.scala),
+                              command=lambda _v, k=chiave: self._cursore_mosso(k))
                 sc.pack(fill="x")
                 self.cursori[chiave] = (var, sc, val)
             fr = ttk.Frame(dx)
@@ -229,11 +271,10 @@ def avvia_finestra():
             self.cb_feh = ttk.Combobox(fr, textvariable=self.var_feh, state="readonly", width=8)
             self.cb_feh.pack(side="right")
             self.cb_feh.bind("<<ComboboxSelected>>", lambda e: self._cursore_mosso("feh"))
-            fr = ttk.Frame(dx)
-            fr.pack(fill="x", pady=(8, 4))
-            self.bt_riadatta = self._lab(ttk.Button(fr, command=self.riadatta), "riadatta")
-            self.bt_riadatta.pack(side="left", fill="x", expand=True, padx=(0, 4))
-            self._lab(ttk.Button(fr, command=self.torna), "torna").pack(side="left", fill="x", expand=True)
+            self.bt_ripristina = self._lab(ttk.Button(dx, command=self.torna, style="Ripristina.TButton"), "torna")
+            self.bt_ripristina.pack(fill="x", pady=(10, 4))
+            self.bt_riadatta = self._lab(ttk.Button(dx, command=self.riadatta), "riadatta")
+            self.bt_riadatta.pack(fill="x", pady=(0, 4))
 
             ttk.Separator(dx).pack(fill="x", pady=10)
             testa = ttk.Frame(dx)
@@ -242,9 +283,10 @@ def avvia_finestra():
             self.lab_soglia = ttk.Label(testa, foreground="#1d4ed8")
             self.lab_soglia.pack(side="right")
             self.var_soglia = tk.DoubleVar(value=0.7)
-            tk.Scale(dx, from_=0.5, to=0.95, resolution=0.05, orient="horizontal", variable=self.var_soglia,
-                     showvalue=False, width=22, sliderlength=34,
-                     command=lambda _v: self._soglia_mossa()).pack(fill="x")
+            self.sc_soglia = tk.Scale(dx, from_=0.5, to=0.95, resolution=0.05, orient="horizontal",
+                                      variable=self.var_soglia, showvalue=False, width=int(16 * self.scala),
+                                      sliderlength=int(26 * self.scala), command=lambda _v: self._soglia_mossa())
+            self.sc_soglia.pack(fill="x")
             self.lab_soglia.configure(text="0,70")
 
             ttk.Separator(dx).pack(fill="x", pady=10)
@@ -253,7 +295,7 @@ def avvia_finestra():
                 self._lab(ttk.Button(dx, command=cmd), chiave).pack(fill="x", pady=3)
 
             ttk.Separator(dx).pack(fill="x", pady=10)
-            self.txt_stella = tk.Text(dx, height=9, width=38, wrap="word", font=("TkDefaultFont", 12),
+            self.txt_stella = tk.Text(dx, height=9, width=34, wrap="word", font="TkDefaultFont",
                                       relief="flat", background="#f3f4f6", padx=8, pady=6)
             self.txt_stella.pack(fill="both", expand=True)
             self._abilita_cursori(False)
@@ -262,7 +304,7 @@ def avvia_finestra():
             for fig in (self.fig_hr, self.fig_m):
                 fig.clear()
                 fig.patch.set_facecolor(M.SFONDO)
-                fig.text(0.5, 0.5, "Diagrammi H-R", ha="center", va="center", color="#41e0ff", fontsize=30, alpha=0.5)
+                fig.text(0.5, 0.5, "Diagrammi H-R", ha="center", va="center", color="#41e0ff", fontsize=24 * self.scala, alpha=0.5)
                 fig.text(0.995, 0.005, M.FIRMA, ha="right", va="bottom", color="#8a93ab", fontsize=9)
             self.can_hr.draw_idle()
             self.can_m.draw_idle()
@@ -273,6 +315,7 @@ def avvia_finestra():
                 sc.configure(state=stato)
             self.cb_feh.configure(state="readonly" if si else "disabled")
             self.bt_riadatta.configure(state=stato)
+            self.bt_ripristina.configure(state=stato)
 
         # ---------------------------------------------------------- lingua
         def applica_lingua(self):
@@ -307,6 +350,24 @@ def avvia_finestra():
             self.imp["lingua"] = self.lingua
             scrivi_impostazioni(self.imp)
             self.applica_lingua()
+
+        def _cambia_scala(self):
+            try:
+                self.scala = float(self.var_scala.get().replace("%", "").strip()) / 100
+            except ValueError:
+                return
+            self.imp["scala"] = self.scala
+            scrivi_impostazioni(self.imp)
+            self._applica_dimensioni()
+            if self.an is not None:
+                self._disegna_tutto()
+
+        def apri_guida(self):
+            try:
+                subprocess.Popen(["xdg-open", URL_GUIDA], env=ambiente_esterno())
+            except Exception:
+                import webbrowser
+                webbrowser.open(URL_GUIDA)
 
         def _mostra_altro(self):
             if self.cb_ammasso.current() == len(M.AMMASSI):
@@ -353,12 +414,18 @@ def avvia_finestra():
                 self.coda.put(("stato", f"{self._t('stato_mist')}  {mb:.0f} / {totale:.0f} MB"))
 
         def _lavoro_carica_griglia(self):
-            self._avviso("MIST…")
-            self.coda.put(("griglia", M.carica_griglia()))
-            self._avviso(self._t("stato_pronto"))
+            """All'avvio, in sottofondo: non blocca i pulsanti (dura meno di un secondo)."""
+            try:
+                self._griglia_caricata = M.carica_griglia()
+                self.coda.put(("griglia", self._griglia_caricata))
+            except Exception as e:
+                self.coda.put(("stato", f"MIST: {e}"))
+            finally:
+                self._griglia_evento.set()
 
         def _lavoro_analisi(self, amm, scarica_mist, forza, soglia):
-            griglia = self.griglia
+            self._griglia_evento.wait(120)
+            griglia = self.griglia or getattr(self, "_griglia_caricata", None)
             if scarica_mist:
                 self._avviso(self._t("stato_mist"))
                 griglia = M.scarica_e_prepara_mist(self._avviso, self._progresso)
@@ -757,6 +824,11 @@ def autotest():
         g = M.GrigliaIsocrone.carica(Path(tmp) / "g.npz")
         prova("lettura isocrone formato MIST", len(g.eta_valori(0)) == 84 and g.feh_valori == [-1.5, 0.0],
               f"{time.time() - t0:.1f} s")
+        if M.griglia_pronta():
+            t1 = time.time()
+            vera = M.carica_griglia()
+            prova("caricamento delle isocrone MIST vere", time.time() - t1 < 10 and len(vera.feh_valori) > 10,
+                  f"{time.time() - t1:.1f} s, {len(vera.feh_valori)} metallicità")
         vero = dict(log_eta=9.5, dm=9.0, av=0.3)
         amm, dati, veri = ammasso_simulato(g, vero)
         for sk in ([True, False] if M.HA_SKLEARN else [False]):
@@ -775,12 +847,25 @@ def autotest():
         prova("distanza dalla parallasse", an["dist_plx"] and abs(an["dist_plx"]["dm"] - 9.0) < 0.1,
               f"m−M {an['dist_plx']['dm']:.3f}" if an["dist_plx"] else "")
         t0 = time.time()
+        mg_vero, M.MG_MAX = M.MG_MAX, 99.0   # le isocrone finte vanno bene a tutte le magnitudini
         r = M.riadatta(an, g, 0.0, avviso=lambda s: None)
+        M.MG_MAX = mg_vero
         an["adattamento"] = r
         prova("adattamento isocrone", abs(r["log_eta"] - 9.5) <= 0.2 and abs(r["dm"] - 9.0) <= 0.1
               and abs(r["av"] - 0.3) <= 0.15,
               f"log età {r['log_eta']:.2f}±{r['err_log_eta']:.2f} (9,50), m−M {r['dm']:.2f} (9,00), "
               f"A_V {r['av']:.2f} (0,30), {time.time() - t0:.1f} s")
+        if M.HA_MPL:
+            from matplotlib.figure import Figure
+            for scala in (1.0, 2.0):
+                M.SCALA_TESTO = scala
+                fig = Figure(figsize=(9, 7))
+                M.disegna_hr(fig, an, "it", r, g)
+                M.disegna_membri(Figure(figsize=(9, 7)), an, "en")
+            M.SCALA_TESTO = 2.0
+            M.salva_png(Path(tmp) / "scala.png", an, "it", g, r)
+            prova("dimensione testo (grafici al 100 % e al 200 %; PNG sempre al 100 %)", M.SCALA_TESTO == 2.0)
+            M.SCALA_TESTO = 1.0
         for L in ("it", "en"):
             mancano = [k for k in M.TESTI["it"] if k not in M.TESTI[L]]
             prova(f"testi {L}", not mancano, ", ".join(mancano))
@@ -819,7 +904,23 @@ def diagnostica():
     t0 = time.time()
     lett = M.letteratura(M.AMMASSI[0], print, forza=True)
     for k, v in lett.items():
-        print(f"[{'ok' if v else 'ERRORE'}] letteratura {k}: {v}")
+        corto = {a: b for a, b in (v or {}).items() if a != "_colonne"}
+        print(f"[{'ok' if v and v.get('log_eta') else 'ERRORE'}] letteratura {k}: {corto}")
+        if v:
+            print("     colonne: " + ", ".join(f"{a}={b}" for a, b in v.get("_colonne", {}).items())[:1500])
+    # risposte grezze dello specchio VizieR per Hunt & Reffert (per trovare le colonne dell'età)
+    for colonne in M.VARIANTI_VIZIER:
+        try:
+            testo = M._vizier_testo(M.CAT_HR23, M.AMMASSI[0], 0.3, colonne)
+            utili = [r for r in testo.splitlines() if r.strip() and not r.startswith("#")][:4]
+            print(f"[--] HR23 con {colonne}: {len(testo)} caratteri")
+            for r in utili:
+                print("     | " + r[:1200])
+            commenti = [r for r in testo.splitlines() if r.startswith("#") and ("Error" in r or "error" in r or "Table" in r)][:3]
+            for r in commenti:
+                print("     # " + r[:300])
+        except Exception as e:
+            print(f"[ERRORE] HR23 con {colonne}: {e}")
     try:
         req = M.urllib.request.Request(M.URL_MIST, headers={"User-Agent": M.UA, "Range": "bytes=0-1023"})
         with M.urllib.request.urlopen(req, timeout=30) as r:

@@ -1,6 +1,15 @@
-DIAGRAMMI H-R – versione 1.0 (10 novembre 2026)
+DIAGRAMMI H-R – versione 1.1 (10 novembre 2026)
 © 2026 Edoardo Battistel
 =====================================================================
+
+Novità della 1.1
+----------------
+- tendina «Dimensione testo» (100-200 %, normalmente 150 %) in alto a destra: ingrandisce i testi
+  della finestra e dei grafici (PDF e PNG restano uguali). La scelta viene ricordata.
+- pulsante blu «Ripristina i valori trovati» sotto i cursori (era «Torna all'adattamento»).
+- pulsante «Guida: come leggere i risultati»: apre il documento con la spiegazione dei grafici.
+- icona nella barra: compare dopo la compilazione (crea_eseguibile_ubuntu.sh installa il collegamento).
+  Lanciando lo script con python3 la barra mostra un ingranaggio: è normale.
 
 Cosa fa
 -------
@@ -31,8 +40,9 @@ Nella finestra
 - scheda «Risultati»: valori trovati e confronto con la letteratura.
 - a destra: cursori per età, modulo di distanza ed estinzione, [Fe/H]; l'isocrona si
   sposta subito. «Riadatta» rifà l'adattamento (anche con un altro [Fe/H]);
-  «Torna all'adattamento» rimette i valori trovati. La soglia di probabilità decide
+  «Ripristina i valori trovati» rimette i valori del programma. La soglia di probabilità decide
   quali stelle sono «membri».
+- in alto a destra: «Guida», «Dimensione testo», «Lingua».
 - «Salva PDF» salva la scheda con i valori dei cursori.
 
 Righe di comando (anche per il NAS, più avanti)

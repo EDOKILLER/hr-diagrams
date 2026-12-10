@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Diagrammi H-R – motore di calcolo (versione 1.0)
+Diagrammi H-R – motore di calcolo (versione 1.1)
 © 2026 Edoardo Battistel
 
 Per un ammasso stellare:
@@ -50,7 +50,7 @@ try:
 except Exception:  # pragma: no cover
     HA_MPL = False
 
-VERSIONE = "1.0"
+VERSIONE = "1.1"
 FIRMA = "© 2026 Edoardo Battistel"
 UA = f"DiagrammiHR/{VERSIONE} (Python urllib)"
 
@@ -89,7 +89,8 @@ TESTI = {
     "it": {
         "titolo": "Diagrammi H-R", "ammasso": "Ammasso", "altro": "Altro (coordinate)…",
         "lingua": "Lingua", "analizza": "Scarica e analizza", "riscarica": "Riscarica i dati Gaia",
-        "riadatta": "Riadatta", "torna": "Torna all'adattamento", "salva_pdf": "Salva PDF",
+        "riadatta": "Riadatta", "torna": "Ripristina i valori trovati", "dim_testo": "Dimensione testo",
+        "guida": "Guida: come leggere i risultati", "salva_pdf": "Salva PDF",
         "salva_csv": "Salva CSV", "apri_cartella": "Apri cartella dei risultati",
         "eta": "Età", "log_eta": "log età [anni]", "dm": "Modulo di distanza", "distanza": "Distanza",
         "av": "Estinzione A_V", "estinzione": "Estinzione", "feh": "[Fe/H]", "metallicita": "Metallicità [Fe/H]",
@@ -102,8 +103,9 @@ TESTI = {
         "dra": "Δα cos δ [°]", "ddec": "Δδ [°]", "par_vs_G": "Parallasse e luminosità",
         "risultati": "Risultati", "adattamento": "Adattamento (questo programma)",
         "letteratura": "Letteratura", "non_trovato": "non trovato", "fonte_dati": "Dati",
-        "nota_estinzione": "Estinzione: A_G = 0,789 A_V, E(BP−RP) = 0,413 A_V (Wang & Chen 2019). "
-                           "Parallassi corrette di +0,017 mas.",
+        "nota_estinzione": "Estinzione: A_G = 0,789 A_V, E(BP−RP) = 0,413 A_V (Wang & Chen 2019); con MIST esce "
+                           "di solito 0,1–0,2 più alta dei cataloghi. Parallassi corrette di +0,017 mas. "
+                           "Adattamento sulle stelle con M_G < 6.",
         "nota_isocrone": "Isocrone MIST v1.2 (Choi et al. 2016; Dotter 2016), v/v_crit = 0,4, bande Gaia EDR3.",
         "data_analisi": "Analisi del", "stella": "Stella", "clic_stella": "Fai clic su una stella del diagramma "
                                                                          "per vederne i dati Gaia.",
@@ -125,7 +127,8 @@ TESTI = {
     "en": {
         "titolo": "H-R Diagrams", "ammasso": "Cluster", "altro": "Other (coordinates)…",
         "lingua": "Language", "analizza": "Download and analyse", "riscarica": "Download Gaia data again",
-        "riadatta": "Refit", "torna": "Back to best fit", "salva_pdf": "Save PDF",
+        "riadatta": "Refit", "torna": "Reset to best fit", "dim_testo": "Text size",
+        "guida": "Guide: how to read the results", "salva_pdf": "Save PDF",
         "salva_csv": "Save CSV", "apri_cartella": "Open results folder",
         "eta": "Age", "log_eta": "log age [yr]", "dm": "Distance modulus", "distanza": "Distance",
         "av": "Extinction A_V", "estinzione": "Extinction", "feh": "[Fe/H]", "metallicita": "Metallicity [Fe/H]",
@@ -138,8 +141,9 @@ TESTI = {
         "dra": "Δα cos δ [°]", "ddec": "Δδ [°]", "par_vs_G": "Parallax and brightness",
         "risultati": "Results", "adattamento": "Fit (this program)",
         "letteratura": "Literature", "non_trovato": "not found", "fonte_dati": "Data",
-        "nota_estinzione": "Extinction: A_G = 0.789 A_V, E(BP−RP) = 0.413 A_V (Wang & Chen 2019). "
-                           "Parallaxes corrected by +0.017 mas.",
+        "nota_estinzione": "Extinction: A_G = 0.789 A_V, E(BP−RP) = 0.413 A_V (Wang & Chen 2019); with MIST it is "
+                           "usually 0.1–0.2 higher than catalogues. Parallaxes corrected by +0.017 mas. "
+                           "Fit uses stars with M_G < 6.",
         "nota_isocrone": "MIST v1.2 isochrones (Choi et al. 2016; Dotter 2016), v/v_crit = 0.4, Gaia EDR3 bands.",
         "data_analisi": "Analysis of", "stella": "Star", "clic_stella": "Click a star in the diagram "
                                                                        "to see its Gaia data.",
@@ -328,25 +332,29 @@ def _leggi_tsv_vizier(testo):
     return intest or [], dati
 
 
-def _scegli(intest, riga, modelli):
+def _scegli(intest, riga, modelli, testo=False):
     for m in modelli:
         for j, nome in enumerate(intest):
             if re.search(m, nome, re.I) and j < len(riga):
-                v = riga[j]
+                v = riga[j].strip()
+                if testo:
+                    if v:
+                        return v
+                    continue
                 try:
                     return float(v)
                 except ValueError:
-                    if v:
-                        return v
+                    continue   # colonna vuota o non numerica: provo la prossima
     return None
 
 
 def _valori_lett(intest, riga):
     v = {
-        "nome": _scegli(intest, riga, [r"^cluster$", r"^name$", r"^name"]),
-        "log_eta": _scegli(intest, riga, [r"^logage50$", r"^agenn$", r"^log_?age$", r"age"]),
-        "av": _scegli(intest, riga, [r"^av50$", r"^avnn$", r"^a_?v$"]),
-        "dm": _scegli(intest, riga, [r"^(mod|dm|distmod)50$", r"^dmnn$", r"^(dm|mod)$"]),
+        "nome": _scegli(intest, riga, [r"^cluster$", r"^name$", r"^name"], testo=True),
+        "log_eta": _scegli(intest, riga, [r"^log_?age_?50$", r"^agenn$", r"^log_?age$", r"^log_?t_?50$", r"^log_?t$",
+                                          r"^log.?age", r"^age.?50$"]),
+        "av": _scegli(intest, riga, [r"^a_?v_?50$", r"^avnn$", r"^a_?v$", r"^a_?0_?50$", r"^a_?v"]),
+        "dm": _scegli(intest, riga, [r"^(mod|dm|distmod)_?50$", r"^dmnn$", r"^(dm|mod)$"]),
         "dist_pc": _scegli(intest, riga, [r"^dist(pc)?50$", r"^distpc$", r"^dist"]),
         "plx": _scegli(intest, riga, [r"^plx$", r"^plx"]),
         "pmra": _scegli(intest, riga, [r"^pmra\*?$", r"^pmra"]),
@@ -359,13 +367,25 @@ def _valori_lett(intest, riga):
         v["dm"] = 5 * math.log10(v["dist_pc"]) - 5
     if v["dist_pc"] is None and v["dm"] is not None:
         v["dist_pc"] = 10 ** (v["dm"] / 5 + 1)
+    if v["log_eta"] is not None and v["log_eta"] > 20:      # età in anni o milioni di anni, non in log
+        v["log_eta"] = math.log10(v["log_eta"] * (1 if v["log_eta"] > 1e5 else 1e6))
+    v["_colonne"] = {n: (riga[j] if j < len(riga) else "") for j, n in enumerate(intest)}
     return v
+
+
+VARIANTI_VIZIER = ({"-out.all": ""}, {"-out": "**"}, {"-out.all": "1"}, {"-out": "*"})
+
+
+def _vizier_testo(cat, amm, rd, colonne):
+    param = {"-source": cat, "-c": f"{amm['ra']:.5f} {amm['dec']:+.5f}", "-c.rd": f"{rd:.3f}",
+             **colonne, "-out.add": "_r", "-sort": "_r", "-out.max": "3"}
+    return richiesta(URL_VIZIER + "?" + urllib.parse.urlencode(param), tempo=40).decode("utf-8", "replace")
 
 
 def letteratura(amm, avviso=print, forza=False):
     """{'CG20': dict|None, 'HR23': dict|None}. Non solleva errori."""
     CARTELLA_LETT.mkdir(parents=True, exist_ok=True)
-    f = CARTELLA_LETT / f"{amm['chiave']}.json"
+    f = CARTELLA_LETT / f"{amm['chiave']}_v4.json"
     if f.exists() and not forza:
         try:
             return json.loads(f.read_text(encoding="utf-8"))
@@ -375,11 +395,17 @@ def letteratura(amm, avviso=print, forza=False):
     rd = max(0.15, min(1.0, amm["raggio"] / 3))
     for sigla, cat in (("CG20", CAT_CG20), ("HR23", CAT_HR23)):
         try:
-            param = {"-source": cat, "-c": f"{amm['ra']:.5f} {amm['dec']:+.5f}", "-c.rd": f"{rd:.3f}",
-                     "-out.all": "", "-out.add": "_r", "-sort": "_r", "-out.max": "3"}
-            testo = richiesta(URL_VIZIER + "?" + urllib.parse.urlencode(param), tempo=40).decode("utf-8", "replace")
-            intest, righe = _leggi_tsv_vizier(testo)
-            risultato[sigla] = _valori_lett(intest, righe[0]) if righe else None
+            risultato[sigla] = None
+            # prima la richiesta che funziona (CG20 completo); se l'età manca provo altre forme
+            for colonne in VARIANTI_VIZIER:
+                testo = _vizier_testo(cat, amm, rd, colonne)
+                intest, righe = _leggi_tsv_vizier(testo)
+                if righe:
+                    v = _valori_lett(intest, righe[0])
+                    if risultato[sigla] is None or (v.get("log_eta") is not None):
+                        risultato[sigla] = v
+                    if v.get("log_eta") is not None:
+                        break
         except ErroreRete as e:
             avviso(f"  letteratura {sigla}: {e}")
             risultato[sigla] = None
@@ -656,12 +682,12 @@ class GrigliaIsocrone:
 
     @classmethod
     def carica(cls, percorso):
-        z = np.load(percorso)
-        blocchi = []
-        for f, e, i, j in zip(z["feh"], z["eta"], z["inizio"], z["fine"]):
-            blocchi.append((float(f), float(e), {k: z[k][i:j].astype(float) for k in
-                                                 ("massa", "G", "BP", "RP", "fase", "logT", "logL")}))
-        return cls(blocchi, str(z["origine"]))
+        with np.load(percorso) as z:
+            a = {k: z[k] for k in z.files}   # ogni array letto UNA volta (prima: migliaia di volte, minuti)
+        chiavi = ("massa", "G", "BP", "RP", "fase", "logT", "logL")
+        blocchi = [(float(f), float(e), {k: a[k][i:j].astype(float) for k in chiavi})
+                   for f, e, i, j in zip(a["feh"], a["eta"], a["inizio"], a["fine"])]
+        return cls(blocchi, str(a["origine"]))
 
 
 def file_griglia():
@@ -754,11 +780,17 @@ def _punti_densi(colore, G, passo=0.4):
     return np.vstack(pezzi)
 
 
-def stelle_per_adattamento(dati, p, soglia=0.7, tipo="aperto"):
+MG_MAX = 6.0   # sotto (più deboli di) M_G = 6 i colori MIST delle stelle K e M non combaciano con Gaia
+
+
+def stelle_per_adattamento(dati, p, soglia=0.7, tipo="aperto", dm=None):
+    """Membri con fotometria buona; se si conosce il modulo di distanza, solo le stelle con M_G < MG_MAX."""
     c = dati["bp_rp"]
     G = dati["phot_g_mean_mag"]
     ruwe = dati.get("ruwe", np.ones(len(G)))
     gmax = 19.0 if tipo == "globulare" else 18.0
+    if dm is not None:
+        gmax = min(gmax, dm + MG_MAX)
     ok = (p >= soglia) & np.isfinite(c) & np.isfinite(G) & (G < gmax) & (G > 4.0)
     ok &= ~(np.isfinite(ruwe) & (ruwe > 1.4))
     return c[ok], G[ok], p[ok]
@@ -807,7 +839,7 @@ def _costo(albero, c, G, w, av_val, dm_val, gruppi=None):
     return out
 
 
-def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=print, av_max=None):
+def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=print, av_max=None, peso_prior=0.1):
     """Cerca log età, modulo di distanza e A_V che avvicinano di più le stelle all'isocrona."""
     if len(c) < 15:
         raise ValueError("troppi pochi membri con fotometria buona per l'adattamento")
@@ -824,10 +856,12 @@ def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=prin
         dm_c, dm_s = None, None
         dm_lo, dm_hi = 8.0, 19.5
 
-    def prior(dm_val):
+    def prior(dm_val, pesi=None):
+        """Vincolo della parallasse: 1 sigma di scarto costa quanto il peso_prior delle stelle usate."""
         if dm_c is None:
             return np.zeros(len(dm_val))
-        return ((np.asarray(dm_val) - dm_c) / dm_s) ** 2
+        tot = (w if pesi is None else pesi).sum()
+        return peso_prior * tot * ((np.asarray(dm_val) - dm_c) / dm_s) ** 2
 
     # passo grosso
     if len(c) > 1200:
@@ -844,7 +878,7 @@ def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=prin
     for j, e in enumerate(eta_g):
         iso = griglia.isocrona(feh_g, e)
         alberi[e] = cKDTree(_punti_densi(iso["colore"], iso["G"]))
-        C = _costo(alberi[e], cg, Gg, wg, av_g, dm_g) + prior(dm_g)[None, :] * (wg.sum() / max(w.sum(), 1e-9))
+        C = _costo(alberi[e], cg, Gg, wg, av_g, dm_g) + prior(dm_g, wg)[None, :]
         i, k2 = np.unravel_index(np.argmin(C), C.shape)
         if C[i, k2] < migliore[0]:
             migliore = (C[i, k2], (e, av_g[i], dm_g[k2]))
@@ -867,7 +901,7 @@ def adatta_isocrone(c, G, w, griglia, feh, dist=None, tipo="aperto", avviso=prin
             iso = griglia.isocrona(feh_g, e)
             alberi[e] = cKDTree(_punti_densi(iso["colore"], iso["G"]))
         cubo_g[j] = _costo(alberi[e], cf, Gf, wf, av_f, dm_f, gruppi)
-    pr = prior(dm_f)[None, None, :]
+    pr = prior(dm_f, wf)[None, None, :]
     cubo = cubo_g.sum(axis=3) + pr
     j, i, k2 = np.unravel_index(np.argmin(cubo), cubo.shape)
     cmin = cubo[j, i, k2]
@@ -921,7 +955,9 @@ def analizza(amm, griglia=None, forza=False, avviso=print, soglia=0.7):
 
 
 def riadatta(an, griglia, feh, avviso=print):
-    c, G, w = stelle_per_adattamento(an["dati"], an["p"], an["soglia"], an["ammasso"].get("tipo", "aperto"))
+    dp = an.get("dist_plx") or {}
+    c, G, w = stelle_per_adattamento(an["dati"], an["p"], an["soglia"], an["ammasso"].get("tipo", "aperto"),
+                                     dp.get("dm"))
     av_max = 3.0 if an["ammasso"].get("tipo") == "aperto" else 2.0
     res = adatta_isocrone(c, G, w, griglia, feh, an.get("dist_plx"), an["ammasso"].get("tipo"), avviso, av_max)
     avviso(f"  log età {res['log_eta']:.2f} ± {res['err_log_eta']:.2f}, m−M {res['dm']:.2f} ± {res['err_dm']:.2f}, "
@@ -1008,13 +1044,18 @@ TESTO = "#e8ecf6"
 GRIGIO = "#5b6478"
 COLORE_ISO = "#41e0ff"
 CMAP = "plasma"
+SCALA_TESTO = 1.0   # la finestra la cambia con la tendina «Dimensione testo»; PDF e PNG usano sempre 1
+
+
+def fs(dimensione):
+    return dimensione * SCALA_TESTO
 
 
 def _stile_assi(ax):
     ax.set_facecolor(SFONDO_ASSI)
     for s in ax.spines.values():
         s.set_color("#3a4566")
-    ax.tick_params(colors=TESTO, labelsize=11)
+    ax.tick_params(colors=TESTO, labelsize=fs(11))
     ax.xaxis.label.set_color(TESTO)
     ax.yaxis.label.set_color(TESTO)
     ax.title.set_color(TESTO)
@@ -1023,7 +1064,7 @@ def _stile_assi(ax):
 
 def _firma(fig):
     fig.text(0.995, 0.005, f"{FIRMA} · Diagrammi H-R {VERSIONE}", ha="right", va="bottom",
-             color="#8a93ab", fontsize=9, alpha=0.9)
+             color="#8a93ab", fontsize=fs(9), alpha=0.9)
 
 
 def disegna_hr(fig, an, lingua, valori=None, griglia=None, soglia=None, evidenzia=None):
@@ -1044,13 +1085,13 @@ def disegna_hr(fig, an, lingua, valori=None, griglia=None, soglia=None, evidenzi
     punti = ax.scatter(c[ordine], G[ordine], s=14, c=p[ordine], cmap=CMAP, vmin=soglia, vmax=1.0, lw=0,
                        label=T(lingua, "membri"), picker=4, rasterized=True)
     cb = fig.colorbar(punti, ax=ax, pad=0.01, fraction=0.04)
-    cb.set_label(T(lingua, "prob"), color=TESTO, fontsize=11)
-    cb.ax.tick_params(colors=TESTO, labelsize=10)
+    cb.set_label(T(lingua, "prob"), color=TESTO, fontsize=fs(11))
+    cb.ax.tick_params(colors=TESTO, labelsize=fs(10))
     linea, riquadro = None, None
     v = valori or an.get("adattamento")
     if v and griglia is not None:
         (linea,) = ax.plot([], [], color=COLORE_ISO, lw=2.0, alpha=0.9, label=T(lingua, "isocrona"))
-        riquadro = ax.text(0.98, 0.98, "", transform=ax.transAxes, ha="right", va="top", fontsize=12, color=TESTO,
+        riquadro = ax.text(0.98, 0.98, "", transform=ax.transAxes, ha="right", va="top", fontsize=fs(12), color=TESTO,
                            bbox=dict(boxstyle="round,pad=0.5", fc="#0b1020cc", ec="#3a4566"))
         aggiorna_isocrona(linea, riquadro, griglia, v, lingua)
     if evidenzia is not None and 0 <= evidenzia < len(c) and ok[evidenzia]:
@@ -1066,11 +1107,11 @@ def disegna_hr(fig, an, lingua, valori=None, griglia=None, soglia=None, evidenzi
     marg = 0.12 * (x1 - x0) + 0.1
     ax.set_xlim(max(-0.8, x0 - marg), min(5.0, x1 + marg))
     ax.set_ylim(y1 + 0.3, y0 - 0.8)
-    ax.set_xlabel(T(lingua, "asse_colore"), fontsize=13)
-    ax.set_ylabel(T(lingua, "asse_G"), fontsize=13)
+    ax.set_xlabel(T(lingua, "asse_colore"), fontsize=fs(13))
+    ax.set_ylabel(T(lingua, "asse_G"), fontsize=fs(13))
     amm = an["ammasso"]
-    ax.set_title(f"{nome_ammasso(amm, lingua)} – {T(lingua, 'titolo_hr')}", fontsize=15, pad=10)
-    leg = ax.legend(loc="lower left", fontsize=11, facecolor="#0b1020", edgecolor="#3a4566", markerscale=2)
+    ax.set_title(f"{nome_ammasso(amm, lingua)} – {T(lingua, 'titolo_hr')}", fontsize=fs(15), pad=10)
+    leg = ax.legend(loc="lower left", fontsize=fs(11), facecolor="#0b1020", edgecolor="#3a4566", markerscale=2)
     for t in leg.get_texts():
         t.set_color(TESTO)
     _firma(fig)
@@ -1121,9 +1162,9 @@ def disegna_membri(fig, an, lingua, soglia=None):
     ax.scatter(pa[memb], pd[memb], s=6, c=p[memb], cmap=CMAP, vmin=soglia, vmax=1, lw=0, rasterized=True)
     ax.set_xlim(cx - lato, cx + lato)
     ax.set_ylim(cy - lato, cy + lato)
-    ax.set_xlabel(T(lingua, "pmra"))
-    ax.set_ylabel(T(lingua, "pmdec"))
-    ax.set_title(T(lingua, "moti_propri"), fontsize=13)
+    ax.set_xlabel(T(lingua, "pmra"), fontsize=fs(11))
+    ax.set_ylabel(T(lingua, "pmdec"), fontsize=fs(11))
+    ax.set_title(T(lingua, "moti_propri"), fontsize=fs(13))
     # parallassi
     ax = assi[0, 1]
     plx = d["parallax"]
@@ -1136,10 +1177,10 @@ def disegna_membri(fig, an, lingua, soglia=None):
     bins = np.linspace(lo, hi, 60)
     ax.hist(plx[okp & campo], bins=bins, color=GRIGIO, alpha=0.7, label=T(lingua, "campo"))
     ax.hist(plx[okp & memb], bins=bins, color="#f4a340", alpha=0.85, label=T(lingua, "membri"))
-    ax.set_xlabel(T(lingua, "parallasse"))
-    ax.set_ylabel(T(lingua, "conteggi"))
-    ax.set_title(T(lingua, "parallasse").split(" [")[0], fontsize=13)
-    leg = ax.legend(fontsize=10, facecolor="#0b1020", edgecolor="#3a4566")
+    ax.set_xlabel(T(lingua, "parallasse"), fontsize=fs(11))
+    ax.set_ylabel(T(lingua, "conteggi"), fontsize=fs(11))
+    ax.set_title(T(lingua, "parallasse").split(" [")[0], fontsize=fs(13))
+    leg = ax.legend(fontsize=fs(10), facecolor="#0b1020", edgecolor="#3a4566")
     for t in leg.get_texts():
         t.set_color(TESTO)
     # cielo
@@ -1148,20 +1189,22 @@ def disegna_membri(fig, an, lingua, soglia=None):
     ax.scatter(dra[memb], ddec[memb], s=6, c=p[memb], cmap=CMAP, vmin=soglia, vmax=1, lw=0, rasterized=True)
     ax.set_aspect("equal", adjustable="datalim")
     ax.invert_xaxis()
-    ax.set_xlabel(T(lingua, "dra"))
-    ax.set_ylabel(T(lingua, "ddec"))
-    ax.set_title(T(lingua, "cielo"), fontsize=13)
+    ax.set_xlabel(T(lingua, "dra"), fontsize=fs(11))
+    ax.set_ylabel(T(lingua, "ddec"), fontsize=fs(11))
+    ax.set_title(T(lingua, "cielo"), fontsize=fs(13))
     # parallasse e G
     ax = assi[1, 1]
     G = d["phot_g_mean_mag"]
     ax.scatter(G[campo], plx[campo], s=2, c=GRIGIO, alpha=0.3, lw=0, rasterized=True)
     ax.scatter(G[memb], plx[memb], s=6, c=p[memb], cmap=CMAP, vmin=soglia, vmax=1, lw=0, rasterized=True)
     ax.set_ylim(lo, hi)
-    ax.set_xlabel(T(lingua, "asse_G"))
-    ax.set_ylabel(T(lingua, "parallasse"))
-    ax.set_title(T(lingua, "par_vs_G"), fontsize=13)
-    fig.suptitle(f"{nome_ammasso(amm, lingua)} – {T(lingua, 'membri')}: {int(memb.sum())}", color=TESTO, fontsize=15)
-    fig.subplots_adjust(left=0.08, right=0.98, bottom=0.08, top=0.9, wspace=0.25, hspace=0.38)
+    ax.set_xlabel(T(lingua, "asse_G"), fontsize=fs(11))
+    ax.set_ylabel(T(lingua, "parallasse"), fontsize=fs(11))
+    ax.set_title(T(lingua, "par_vs_G"), fontsize=fs(13))
+    fig.suptitle(f"{nome_ammasso(amm, lingua)} – {T(lingua, 'membri')}: {int(memb.sum())}", color=TESTO, fontsize=fs(15),
+                 y=0.995)
+    fig.subplots_adjust(left=0.05 + 0.04 * SCALA_TESTO, right=0.98, bottom=0.06 + 0.06 * SCALA_TESTO,
+                        top=0.95 - 0.06 * SCALA_TESTO, wspace=0.15 + 0.12 * SCALA_TESTO, hspace=0.2 + 0.25 * SCALA_TESTO)
     _firma(fig)
 
 
@@ -1194,7 +1237,22 @@ def _pagina_testo(ax, an, lingua, valori):
     riga(f"{T(lingua, 'data_analisi')} {an['data']} · Diagrammi H-R {VERSIONE}", 9, colore="#a9b3cc")
 
 
+class _ScalaUno:
+    def __enter__(self):
+        global SCALA_TESTO
+        self.prima, SCALA_TESTO = SCALA_TESTO, 1.0
+
+    def __exit__(self, *a):
+        global SCALA_TESTO
+        SCALA_TESTO = self.prima
+
+
 def salva_pdf(percorso, an, lingua, griglia=None, valori=None):
+    with _ScalaUno():
+        return _salva_pdf(percorso, an, lingua, griglia, valori)
+
+
+def _salva_pdf(percorso, an, lingua, griglia=None, valori=None):
     if not HA_MPL:
         raise RuntimeError(T(lingua, "senza_mpl"))
     percorso = Path(percorso)
@@ -1219,6 +1277,11 @@ def salva_pdf(percorso, an, lingua, griglia=None, valori=None):
 
 
 def salva_png(percorso, an, lingua, griglia=None, valori=None):
+    with _ScalaUno():
+        return _salva_png(percorso, an, lingua, griglia, valori)
+
+
+def _salva_png(percorso, an, lingua, griglia=None, valori=None):
     fig = Figure(figsize=(12, 9), dpi=150)
     FigureCanvasAgg(fig)
     disegna_hr(fig, an, lingua, valori, griglia)

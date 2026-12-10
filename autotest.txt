@@ -1,0 +1,20 @@
+Diagrammi H-R 1.1 – autotest (2026-11-10 12:58)  © 2026 Edoardo Battistel
+Python 3.14.4, numpy 2.3.5
+[ok] matplotlib  
+[ok] scikit-learn (HDBSCAN)  
+[ok] tkinter  8.6
+[ok] matplotlib TkAgg  
+[ok] icona  
+[ok] lettura isocrone formato MIST  0.9 s
+[ok] caricamento delle isocrone MIST vere  0.2 s, 15 metallicità
+[ok] membri (HDBSCAN + EM)  completezza 0.999, contaminazione 0.000, 1.6 s
+[ok] membri (solo EM)  completezza 0.999, contaminazione 0.000, 1.4 s
+[ok] distanza dalla parallasse  m−M 9.006
+[ok] adattamento isocrone  log età 9.35±0.10 (9,50), m−M 9.01 (9,00), A_V 0.36 (0,30), 5.4 s
+[ok] dimensione testo (grafici al 100 % e al 200 %; PNG sempre al 100 %)  
+[ok] testi it  
+[ok] testi en  
+[ok] file dei risultati (CSV, JSON, PDF, PNG)  autotest_membri.csv 86 kB, autotest_risultati.json 1 kB, autotest_scheda_it.pdf 197 kB, autotest_hr_it.png 304 kB, en.pdf 198 kB
+[ok] lettura tabelle VizieR  
+[ok] griglia MIST vera già pronta (facoltativo)  sì
+AUTOTEST RIUSCITO
